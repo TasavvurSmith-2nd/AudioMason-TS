@@ -62,28 +62,53 @@ HyperAutomation-TS Director
 
 ## Language and speech-generation strategy
 
-The supported production languages are **Hindi, Urdu, and English**. A model is eligible for routing only after its actual language coverage, voice quality, expression controls, runtime requirements, and license have been checked.
+The initial voice roster contains **12 character-voice identities**: two male and two female voices for each supported production language. This is the starting roster, not a permanent limit; additional voices may be added in future roster revisions.
 
-Initial research candidates (not yet approved or integrated dependencies):
+### Initial 12-voice candidate roster
+
+These are research candidates, not yet approved or integrated production voices. The age of a character is **not locked into the roster**: age/voice-type shaping belongs in the Voice Edit controls where the selected provider supports it. Per-line expression controls independently shape emotion, delivery, pace, and intensity while preserving the character's base voice identity.
+
+| Language | Gender | Candidate voice identities | Candidate engine / source |
+|---|---|---|---|
+| Urdu | Male | Nawa Male; Zaid | [Nawa-TTS](https://huggingface.co/mahwizzzz/Nawa-TTS); [Indic-Speak](https://huggingface.co/bodhan-ai/indic-speak) |
+| Urdu | Female | Nawa Female; Saba | [Nawa-TTS](https://huggingface.co/mahwizzzz/Nawa-TTS); [Indic-Speak](https://huggingface.co/bodhan-ai/indic-speak) |
+| Hindi | Male | Ritvik; Shaunak | [Maya 2 Native](https://github.com/MayaResearch/maya2-native) |
+| Hindi | Female | Ishwari; Vrinda | [Maya 2 Native](https://github.com/MayaResearch/maya2-native) |
+| English | Male | Abhay; Sreekar | [Maya 2 Native](https://github.com/MayaResearch/maya2-native) |
+| English | Female | Nivedita; Tanushree | [Maya 2 Native](https://github.com/MayaResearch/maya2-native) |
+
+**Urdu candidate notes:** Nawa-TTS provides one Urdu male and one Urdu female voice. Indic-Speak lists Zaid (male) and Saba (female) for Urdu. These provide four initial identity candidates across two model families; their naturalness, accent, pronunciation, expression range, and consistency still require listening evaluation. A further Urdu comparison candidate is [tiny-voca-urdu](https://huggingface.co/oddadmix/tiny-voca-urdu), which currently documents one male and one female voice.
+
+**Hindi and English candidate notes:** Maya 2 Native documents named voices and language-specific training coverage. The selected Hindi and English identities above have Hindi and/or English training coverage; language coverage and quality must be checked per voice rather than assumed equal.
+
+### Supporting model and processing candidates
 
 | Capability | Candidate direction | Validation notes |
 |---|---|---|
-| Hindi TTS | Indic-Speak; IndicF5 as a comparison candidate | Verify current model support, pronunciation quality, inference requirements, and model/weight license. |
-| Urdu TTS | VoxCPM2-Indic evaluation | Urdu quality and script/pronunciation behavior must be tested directly; do not infer support from the model name. |
-| English TTS | CosyVoice; Maya evaluation | Verify voice quality, expression controls, runtime, and license. |
-| Voice identity / cloning | OpenVoice; GPT-SoVITS evaluation | Treat as optional identity adapters; test each target language and consent/safety requirements. |
+| Urdu TTS comparison | Nawa-TTS; Indic-Speak; tiny-voca-urdu; VoxCPM2-Indic evaluation | Compare native-script pronunciation, naturalness, accent, runtime, voice identity separation, and expression control. |
+| Hindi / English TTS | Maya 2 Native | Verify voice quality per selected identity, expression controls, runtime, hardware requirements, and license. |
+| Voice identity / cloning | OpenVoice; GPT-SoVITS evaluation | Optional identity adapters only; test each target language and consent/safety requirements. |
 | Pronunciation frontend | eSpeak NG plus language-specific Indic G2P/lexicons | Validate Urdu/Hindi phoneme mapping and difficult proper nouns with native-script test sets. |
 | Word alignment | WhisperX; Montreal Forced Aligner evaluation | Compare word timing accuracy and language/model compatibility. |
 | Speaker verification | SpeechBrain evaluation | Use as a QC signal, not as the sole authority for identity acceptance. |
 | Noise reduction | DeepFilterNet evaluation | Enhancement must not alter phonemes, timbre, or intended expression. |
 | Audio processing | Pedalboard; FFmpeg | Use for deterministic processing, mixing, conversion, and export. |
 
-No candidate in this table should be treated as an integrated dependency until repository/model maintenance, code and model-weight licenses, supported languages, hardware/runtime, and output quality have been reviewed. The user's Gemini TTS Fola sample remains a quality benchmark; it is not automatically a required dependency.
+No candidate in these tables should be treated as an integrated dependency until repository/model maintenance, code and model-weight licenses, supported languages, hardware/runtime, and output quality have been reviewed. The user's Gemini TTS Fola sample remains a quality benchmark; it is not automatically a required dependency.
+
+### Voice Edit and expression controls
+
+- Keep the 12 base voice identities stable and addressable by profile ID.
+- Do not hard-code a character's age into the initial roster. Expose age/voice-type shaping as an editable control, analogous to a provider's voice-type setting, when supported.
+- Expose expression controls separately for per-line emotion and delivery (for example: calm, excited, sad, angry, whispering, authoritative), with provider-neutral values mapped by each TTS adapter.
+- Provider-specific controls may differ. If a provider cannot support a requested control, the adapter must report that limitation rather than silently pretending it was applied.
+- Voice editing must not change, rewrite, or add to immutable dialogue.
 
 ## Voice and dialogue rules
 
 1. **Dialogue is immutable.** User- or Director-supplied dialogue must be spoken exactly as supplied. Do not rewrite, paraphrase, translate, add, remove, or invent dialogue.
 2. Preserve the supplied script's punctuation and line breaks as delivery cues. Pauses and emphasis may be controlled through the approved text formatting and model-neutral expression metadata; do not silently alter wording.
+3. Keep age/voice-type shaping in editable Voice Edit controls rather than fixing character ages in the 12-voice roster. Apply expression controls per line without changing the base speaker identity.
 3. Keep each character's voice identity consistent across scenes. Emotion, intensity, pace, and delivery may vary per line without changing the underlying identity.
 4. Voice prompts and expression controls guide delivery; they do not authorize changing the dialogue.
 5. TTS output must be checked against the source text through ASR/pronunciation QC and human-review escalation where confidence is insufficient.
