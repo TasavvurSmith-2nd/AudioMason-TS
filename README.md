@@ -1,17 +1,19 @@
-# VoiceMason-TS
+# AudioMason-TS
 
 ## Purpose
 
-VoiceMason-TS is the modular voice-production engine in the TasavvurSmith automation ecosystem. It turns Director-approved dialogue and audio instructions into validated, synchronized speech and audio assets. It is not merely a thin wrapper around one text-to-speech (TTS) provider.
+AudioMason-TS is the modular voice-production engine in the TasavvurSmith automation ecosystem. It turns Director-approved dialogue and audio instructions into validated, synchronized speech and audio assets. It is not merely a thin wrapper around one text-to-speech (TTS) provider.
 
 The architecture is provider-independent: model providers and processing backends sit behind replaceable adapters, while the orchestration, voice-profile, validation, timing, quality-control, and export contracts remain stable.
 
 ## System ownership and integration
 
 - **HyperAutomation-TS** owns the Director, story/scene orchestration, immutable dialogue source, audio-mode decisions, and cross-engine timeline coordination.
-- **VoiceMason-TS** owns voice production: speaker profiles, voice direction, language/pronunciation preparation, TTS routing, speech generation, alignment, audio enhancement, mixing, quality control, and export.
+- **AudioMason-TS** owns voice production and final audio assembly: speaker profiles, voice direction, language/pronunciation preparation, TTS routing, speech generation, alignment, audio enhancement, mixing, quality control, and export.
+- **SfxMason-TS** owns sound effects, Foley, ambience, procedural/AI SFX generation, licensed sound sourcing, spatial treatment, and SFX-specific QC; it returns approved SFX stems and timing/provenance metadata to AudioMason-TS.
+- **BgmMason-TS** owns background-music generation/sourcing, composition, scene mood, transitions, loops, and music-specific QC; it returns approved music stems and timing metadata to AudioMason-TS.
 - **VideoMason-TS** consumes approved dialogue audio and timing metadata for animation and video synchronization.
-- **PhotoMason-TS** has no direct runtime dependency on VoiceMason-TS.
+- **PhotoMason-TS** has no direct runtime dependency on AudioMason-TS.
 
 The Director remains the authority for story and scene decisions. VoiceMason must not create a second Director or independently rewrite story content.
 
@@ -22,7 +24,7 @@ HyperAutomation-TS Director
   └── Scene + immutable dialogue + speaker + emotion + timeline + audio mode
         │
         ▼
-VoiceMason-TS Orchestrator
+AudioMason-TS Orchestrator
   ├── Voice Intake & Validation
   ├── Voice Profiles / Identity Registry
   ├── Voice Director
@@ -56,7 +58,7 @@ HyperAutomation-TS Director
 | `voice-consistency` | Check that a speaker's identity remains stable across lines and scenes. |
 | `audio-alignment` | Produce segment- and word-level timing metadata for synchronization. |
 | `audio-enhancement` | Apply optional denoising and speech cleanup without damaging voice identity or pronunciation. |
-| `audio-mixer` | Combine dialogue, approved narration, SFX, and optional BGM according to the Director's audio plan. |
+| `audio-mixer` | Combine dialogue, approved narration, SfxMason-TS SFX stems, and BgmMason-TS music stems according to the Director's audio plan; own final gain staging, ducking, fades, bus routing, and master export. |
 | `audio-qc` | Validate pronunciation, content fidelity, clipping, silence, loudness, timing, and output integrity. |
 | `audio-export` | Export production audio, timing metadata, voice metadata, and a machine-readable manifest. |
 
@@ -211,7 +213,7 @@ The exact machine-readable schema will be versioned with the implementation; thi
 
 ## Acceptance criteria
 
-VoiceMason-TS is not considered production-ready merely because a TTS model returns audio. A production path must demonstrate:
+AudioMason-TS is not considered production-ready merely because a TTS model returns audio. A production path must demonstrate:
 
 - Correct Hindi, Urdu, and English routing with language-specific pronunciation tests.
 - Exact dialogue fidelity, with no unapproved additions or omissions.
@@ -225,3 +227,15 @@ VoiceMason-TS is not considered production-ready merely because a TTS model retu
 ## Current status
 
 **Architecture plan only.** The modules, contracts, and model choices above describe the intended design and research direction. They do not claim that these modules, model adapters, or production workflows have been implemented, integrated, or validated.
+
+
+## Specialist audio-engine handoffs
+
+AudioMason-TS is the final audio assembly and mixing authority, not the owner of every audio-generation domain.
+
+- **SfxMason-TS → AudioMason-TS:** approved SFX stems, scene/event IDs, start/end timing, spatial metadata, source/model provenance, license/attribution records, and SFX QC report.
+- **BgmMason-TS → AudioMason-TS:** approved music stems, scene/mood markers, transition and loop metadata, source/model provenance, license/attribution records, and music QC report.
+- **HyperAutomation-TS Director → all audio engines:** authoritative audio mode, approved event/music instructions, immutable dialogue, scene timeline, and final approval state.
+- **AudioMason-TS → HyperAutomation-TS:** final mixed master, optional separated stems, synchronized timing manifest, and master QC report.
+
+AudioMason must not independently invent SFX or BGM events. It mixes only the stems and events authorized by the Director. In Visual Only mode, the existing policy remains authoritative: no dialogue, narration, vocalizations, or SFX; optional BGM only when explicitly enabled. In Story Audio mode, SFX and BGM are included only when approved by the Director.
