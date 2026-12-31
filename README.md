@@ -104,6 +104,55 @@ No candidate in these tables should be treated as an integrated dependency until
 - Provider-specific controls may differ. If a provider cannot support a requested control, the adapter must report that limitation rather than silently pretending it was applied.
 - Voice editing must not change, rewrite, or add to immutable dialogue.
 
+## Vocalizations and non-speech expressions
+
+Character performance must support natural vocal reactions in addition to ordinary scripted speech. This capability extends the existing 12 voice identities; it does **not** require a separate roster or extra character slots.
+
+### Event categories
+
+| Category | Examples | Routing type |
+|---|---|---|
+| Laughter | laugh, giggle, chuckle, snicker, belly laugh | Non-speech vocalization |
+| Breathing / reaction | sigh, gasp, inhale, exhale, shaky breath | Non-speech vocalization |
+| Pain / effort | groan, grunt, strain | Non-speech vocalization |
+| Crying | sob, sniffle, weeping | Non-speech vocalization |
+| Other bodily sounds | cough, throat-clear, yawn | Non-speech vocalization |
+| Spoken interjections | “Huh?!”, “Hmm…”, “Oh!”, “Ah!” | Spoken text / TTS |
+
+Spoken interjections are words or linguistic utterances and must remain on the speech path. Laughs, sighs, gasps, groans, and similar sounds are non-speech events and must use the vocalization path. Do not silently convert one type into the other.
+
+### Vocalization router and generation strategy
+
+Use a hybrid, provider-neutral router for each event:
+
+1. **Native TTS event support (preferred):** If the selected voice/model supports a documented non-speech marker or event control, generate the vocalization through that same voice profile. This is the preferred path because it offers the best chance of preserving character identity.
+2. **Dedicated vocalization generation (fallback):** If native support is unavailable, route the event to a compatible vocalization model or approved voice-matched asset. Treat generated or sourced sounds as separate audio events, not as ordinary dialogue.
+3. **Voice matching and QC:** Compare the result with the character's approved voice reference and surrounding dialogue. Check timbre, perceived speaker identity, language/accent where relevant, loudness, duration, clipping, and transition quality. If identity confidence is inadequate, flag the event for review rather than presenting it as a confirmed match.
+4. **Timeline and mixing:** Return each event with speaker ID, event type, scene/line reference, start/end timing, generation source, and QC status. Mix it only when permitted by the active audio mode and Director plan.
+
+### Model research candidates
+
+The following are **research candidates only**, not approved or integrated dependencies:
+
+| Candidate | Reported capability | Important limitation / evaluation |
+|---|---|---|
+| [Mira Piper](https://huggingface.co/BTimber/piper-en_US-mira) | English voice with non-verbal markers such as laugh, sigh, gasp, groan, and throat-clear | English-specific candidate; validate marker behavior, voice quality, licensing, and integration. |
+| [Dia TTS](https://github.com/jasonsturges/tts-experiments) | Experiment notes describe inline tags for events such as laughs, sighs, whispers, gasps, coughs, and pauses | English-focused research path; verify the underlying model, reproducibility, and license before adoption. |
+| [Goldfinch](https://huggingface.co/flockspeech/goldfinch) | Reports tags for laugh, giggle, chuckle, breath, sigh, throat and other vocal events | Small English model with a limited voice offering; not a multilingual roster solution. |
+| [Chatterbox-Turbo](https://github.com/resemble-ai/chatterbox) | Reported support for selected paralinguistic markers, including laugh and cough | Verify exact marker set, language coverage, identity stability, runtime, and license against the chosen release. |
+| [Bark](https://github.com/suno-ai/bark) | Can produce a range of expressive and non-speech audio | Output may be less script-deterministic; test voice consistency and language coverage before considering it for production. |
+
+English-only or single-voice candidates must not be treated as solutions for Urdu and Hindi. Every candidate requires separate listening tests in the target language, with the target voice identity, before adoption. The router must report unsupported event/language combinations honestly and must not imply that a fallback sound is the same character's voice unless QC supports that conclusion.
+
+### Event contract and dialogue protection
+
+- Represent a vocalization as a typed event, not as invented dialogue. Keep spoken interjections in the immutable text field.
+- A vocalization event should carry: `event_id`, `speaker_id`, `event_type`, `scene_id`, optional `line_id`, timing/placement, intensity or delivery hints, language/context where relevant, selected route, source/model version, and QC result.
+- Allow expression shaping such as subtle, restrained, nervous, breathless, loud, or prolonged only where the selected generator supports it.
+- Do not infer or insert vocalizations into user-supplied dialogue automatically. The Director or creator must explicitly authorize the event.
+- Preserve the existing 12 base voice identities. Voice Edit and per-event expression controls may shape delivery, but must not silently replace a character's identity.
+- In **Visual Only** mode, vocalizations are disabled along with dialogue, narration, and SFX; optional BGM remains the only permitted audio layer. In **Story Audio** mode, vocalizations require an approved event in the Director's audio plan.
+
 ## Voice and dialogue rules
 
 1. **Dialogue is immutable.** User- or Director-supplied dialogue must be spoken exactly as supplied. Do not rewrite, paraphrase, translate, add, remove, or invent dialogue.
