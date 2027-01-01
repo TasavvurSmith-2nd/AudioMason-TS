@@ -1,5 +1,8 @@
 # AudioMason-TS
 
+> **Phase 1 authority (2027-01-01):** The active scope is Hindi-only, Devanagari-first AI voice generation with a fixed six-role voice roster (two male character voices, two female character voices, and one fixed male plus one fixed female narrator voice), plus validated audio mixing, SFX/BGM handoff, and technical QC. TTS means speech/voice only; SFX and instrumental BGM belong to their own engines. The branch currently contains 11 TTS adapter paths (9 native-voice candidate adapters/releases and 2 reference-cloning paths), but model inference and listening/pronunciation acceptance are still pending. Voice-specific expression controls are fail-closed unless a backend demonstrates support. Historical multi-language/12-voice research below is reference material, not active Phase 1 scope. No model is production-approved solely because CI passes.
+
+
 ## Purpose
 
 AudioMason-TS is the modular voice-production engine in the TasavvurSmith automation ecosystem. It turns Director-approved dialogue and audio instructions into validated, synchronized speech and audio assets. It is not merely a thin wrapper around one text-to-speech (TTS) provider.
