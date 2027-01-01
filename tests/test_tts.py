@@ -23,6 +23,8 @@ class TTSAdapterContractTests(unittest.TestCase):
     def test_candidate_voice_counts_are_not_misrepresented_as_six(self):
         self.assertEqual(len(CANDIDATE_CAPABILITIES["mithi-tiny"]["voices"]), 2)
         self.assertEqual(len(CANDIDATE_CAPABILITIES["tiny-voca-indic-30m"]["voices"]), 1)
+        self.assertEqual(len(CANDIDATE_CAPABILITIES["mithi-v1-flash"]["voices"]), 2)
+        self.assertEqual(sum(len(item["voices"]) for item in CANDIDATE_CAPABILITIES.values()), 52)
 
     def test_model_cli_adapters_expose_only_actual_documented_voices(self):
         with tempfile.TemporaryDirectory() as root:
