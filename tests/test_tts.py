@@ -37,6 +37,12 @@ class TTSAdapterContractTests(unittest.TestCase):
             self.assertEqual(IndicVoiceTTSAdapter().available_voices(),
                              ("af_heart", "af_bella", "am_adam"))
 
+    def test_registry_contains_52_candidate_specific_voice_choices(self):
+        self.assertEqual(
+            sum(len(item["voices"]) for item in CANDIDATE_CAPABILITIES.values()),
+            52,
+        )
+
     def test_mithi_flash_and_edge_use_documented_cli_contract(self):
         with tempfile.TemporaryDirectory() as root:
             for factory, candidate_id, voice in (
