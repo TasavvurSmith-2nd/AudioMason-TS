@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import math
 from pathlib import Path
 from typing import Any
 
@@ -34,6 +35,11 @@ def _load_manifest(path: str | Path, expected_engine: str, expected_collection: 
     return data, audio_path
 
 
+def _validate_gain(value: float, name: str) -> None:
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or value < 0:
+        raise ValueError(f"{name} must be a finite non-negative number")
+
+
 def clips_from_handoffs(
     *,
     sfx_manifest: str | Path | None = None,
@@ -42,8 +48,8 @@ def clips_from_handoffs(
     bgm_gain: float = 1.0,
 ) -> list[AudioClip]:
     """Create scene-level SFX/BGM clips; scene IDs must match when both are supplied."""
-    if sfx_gain < 0 or bgm_gain < 0:
-        raise ValueError("handoff gains must be non-negative")
+    _validate_gain(sfx_gain, "sfx_gain")
+    _validate_gain(bgm_gain, "bgm_gain")
     clips: list[AudioClip] = []
     scene_ids: list[str] = []
     timeline_ids: list[str] = []
