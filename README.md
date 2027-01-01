@@ -269,3 +269,8 @@ This section supersedes the earlier multi-language and 12-voice research roster 
 - AudioMason owns Hindi speech generation, voice identity, pronunciation checks and final mixing/master export.
 - SfxMason owns SFX generation; BgmMason owns instrumental BGM generation.
 - The first code foundation defines the roster, speech/expression contracts and adapter boundary. No TTS provider is selected or claimed integrated yet.
+
+
+## Executable prototype status
+
+The Phase 1 branch now includes a PCM WAV timeline mixer with clip offsets, gain, fades, voice-priority BGM ducking and peak limiting. It currently accepts prepared WAV clips; the Hindi TTS backend remains unselected. The six-voice roster and expression fields are control contracts, not proof that a TTS model can realize every effect. Provider selection requires native-speaker pronunciation and expressive-quality evaluation.
