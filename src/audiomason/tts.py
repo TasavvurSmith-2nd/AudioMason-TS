@@ -118,6 +118,7 @@ class IndicTinyTTSAdapter:
 
 
 def mithi_tiny(model_dir: str | Path, *, threads: int = 2) -> CommandTTSAdapter:
+    """Mithi Tiny's documented local CLI adapter."""
     return CommandTTSAdapter(
         "mithi-tiny", model_dir, ("satvik", "charvi"),
         lambda py, root, text_file, out, voice, text: [
@@ -128,6 +129,7 @@ def mithi_tiny(model_dir: str | Path, *, threads: int = 2) -> CommandTTSAdapter:
 
 
 def laghu_tts(model_dir: str | Path, *, voice_clone_ids: tuple[str, ...] = ()) -> CommandTTSAdapter:
+    """Laghu's documented local CLI adapter."""
     return CommandTTSAdapter(
         "laghu-tts-7m-hindi", model_dir, ("male", "female", *voice_clone_ids),
         lambda py, root, text_file, out, voice, text: [
@@ -137,41 +139,79 @@ def laghu_tts(model_dir: str | Path, *, voice_clone_ids: tuple[str, ...] = ()) -
 
 
 def tiny_voca_indic(model_dir: str | Path, *, style: str = "neutral") -> CommandTTSAdapter:
+    """Tiny Voca CLI: voice is the language code, not a gender identity."""
+    allowed_styles = ("neutral", "conv", "happy", "sad", "anger", "fear", "surprise", "disgust")
+    if style not in allowed_styles:
+        raise ValueError(f"Unsupported Tiny Voca style: {style}")
     return CommandTTSAdapter(
-        "tiny-voca-indic-30m", model_dir, ("female",),
+        "tiny-voca-indic-30m", model_dir, ("hi",),
         lambda py, root, text_file, out, voice, text: [
-            py, "speak.py", text, "--style", style, "--out", str(out),
+            py, "speak.py", text, "--voice", voice, "--style", style, "--out", str(out),
         ],
     )
 
 
-def maya2_native(model_dir: str | Path, command: tuple[str, ...] | None = None) -> CommandTTSAdapter:
-    """Maya 2 Native adapter using an explicit user-installed CLI command template.
+class Maya2NativeTTSAdapter:
+    """Maya 2 Native's documented Python API adapter (CUDA/Linux runtime)."""
 
-    The upstream runtime is CUDA/Linux-oriented and its CLI contract can vary by
-    release. No undocumented invocation is guessed. Template tokens:
-    {python}, {text_file}, {output}, {voice}, {text}, {model_dir}.
-    """
-    if not command:
-        raise ValueError("Provide a verified Maya 2 Native CLI command for the installed release")
-    def build(py, root, text_file, out, voice, text):
-        values = {
-            "{python}": py, "{text_file}": str(text_file), "{output}": str(out),
-            "{voice}": voice, "{text}": text, "{model_dir}": str(root),
-        }
-        return [next((v + part[len(k):] for k, v in values.items() if part.startswith(k)), part)
-                for part in command]
-    return CommandTTSAdapter(
-        "maya2-native", model_dir,
-        ("ritvik", "shaunak", "ishwari", "vrinda"),
-        build,
+    candidate_id = "maya2-native"
+    VOICES = (
+        "Ahana", "Vaidehi", "Malini", "Charvi", "Jahnavi", "Anirban", "Nakul",
+        "Vasant", "Siddhant", "Satvik", "Abhay", "Nivedita", "Ishwari", "Ritvik",
+        "Vrinda", "Sreekar", "Kayal", "Shaunak", "Akshat", "Tanushree",
     )
+
+    def __init__(self, model_id: str = "maya-research/maya2-native", max_seats: int = 1) -> None:
+        self.model_id = model_id
+        self.max_seats = max_seats
+        self._model = None
+
+    def available_voices(self) -> tuple[str, ...]:
+        return self.VOICES
+
+    def _load(self):
+        if self._model is None:
+            module = importlib.import_module("maya3")
+            model_type = getattr(module, "Maya3TTS")
+            self._model = model_type.from_pretrained(self.model_id, max_seats=self.max_seats)
+        return self._model
+
+    def synthesize(self, request: SpeechLineRequest, voice: str, output_path: str | Path) -> TTSResult:
+        if voice.casefold() not in {item.casefold() for item in self.VOICES}:
+            raise ValueError(f"Unsupported Maya 2 Native voice: {voice}")
+        selected = next(item for item in self.VOICES if item.casefold() == voice.casefold())
+        output = Path(output_path).expanduser().resolve()
+        output.parent.mkdir(parents=True, exist_ok=True)
+        model = self._load()
+        audio = model.generate(request.text, lang="hi", voice=selected, normalize=True)
+        try:
+            import numpy as np
+        except ImportError as exc:
+            raise RuntimeError("Maya 2 Native adapter requires NumPy") from exc
+        pcm = np.asarray(audio, dtype=np.float32).reshape(-1)
+        pcm = np.clip(pcm, -1.0, 1.0)
+        pcm16 = (pcm * 32767.0).astype("<i2")
+        with wave.open(str(output), "wb") as wav:
+            wav.setnchannels(1)
+            wav.setsampwidth(2)
+            wav.setframerate(24000)
+            wav.writeframes(pcm16.tobytes())
+        return _inspect_output(self.candidate_id, selected, output)
+
+    def close(self) -> None:
+        if self._model is not None:
+            self._model.close()
+            self._model = None
+
+
+def maya2_native(model_id: str = "maya-research/maya2-native", *, max_seats: int = 1) -> Maya2NativeTTSAdapter:
+    return Maya2NativeTTSAdapter(model_id=model_id, max_seats=max_seats)
 
 
 CANDIDATE_CAPABILITIES = {
     "indic-tiny-tts-hindi": {"voices": ("male", "female"), "language": "hi"},
     "laghu-tts-7m-hindi": {"voices": ("male", "female"), "language": "hi"},
-    "maya2-native": {"voices": ("ritvik", "shaunak", "ishwari", "vrinda"), "language": "hi"},
+    "maya2-native": {"voices": Maya2NativeTTSAdapter.VOICES, "language": "hi"},
     "tiny-voca-indic-30m": {"voices": ("female",), "language": "hi"},
     "mithi-tiny": {"voices": ("satvik", "charvi"), "language": "hi"},
 }
