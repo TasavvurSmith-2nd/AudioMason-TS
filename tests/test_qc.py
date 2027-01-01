@@ -61,5 +61,14 @@ class AudioQCTests(unittest.TestCase):
                     inspect_wav(path, **kwargs)
 
 
+    def test_qc_rejects_truncated_pcm_payload(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "truncated.wav"
+            self.write_wav(path, [1000, -1000] * 100)
+            path.write_bytes(path.read_bytes()[:-20])
+            with self.assertRaisesRegex(ValueError, "truncated"):
+                inspect_wav(path)
+
+
 if __name__ == "__main__":
     unittest.main()
