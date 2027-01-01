@@ -208,6 +208,88 @@ def maya2_native(model_id: str = "maya-research/maya2-native", *, max_seats: int
     return Maya2NativeTTSAdapter(model_id=model_id, max_seats=max_seats)
 
 
+
+
+MITHI_VOICES = (
+    "satvik", "anirban", "nakul", "vasant", "siddhant",
+    "charvi", "ahana", "vaidehi", "malini", "jahnavi",
+)
+
+
+def _mithi_cli(candidate_id: str, model_dir: str | Path) -> CommandTTSAdapter:
+    """Shared CLI contract for Mithi Flash/Edge releases."""
+    return CommandTTSAdapter(
+        candidate_id, model_dir, MITHI_VOICES,
+        lambda py, root, text_file, out, voice, text: [
+            py, "run.py", "--lang", "hi", "--voice", voice,
+            "--text", text, "--out", str(out),
+        ],
+    )
+
+
+def mithi_v1_flash(model_dir: str | Path) -> CommandTTSAdapter:
+    return CommandTTSAdapter(
+        "mithi-v1-flash", model_dir, ("satvik", "charvi"),
+        lambda py, root, text_file, out, voice, text: [
+            py, "run.py", "--lang", "hi", "--voice", voice,
+            "--text", text, "--out", str(out),
+        ],
+    )
+
+
+def mithi_v2_flash(model_dir: str | Path) -> CommandTTSAdapter:
+    return _mithi_cli("mithi-v2-flash", model_dir)
+
+
+def mithi_v1_edge(model_dir: str | Path) -> CommandTTSAdapter:
+    return _mithi_cli("mithi-v1-edge", model_dir)
+
+
+class IndicVoiceTTSAdapter:
+    """Adapter for Bindkushal/IndicVoice-82M's documented Python pipeline."""
+
+    candidate_id = "indicvoice-82m"
+    VOICES = ("af_heart", "af_bella", "am_adam")
+
+    def __init__(self, model_id: str = "Bindkushal/IndicVoice-82M") -> None:
+        self.model_id = model_id
+        self._pipeline = None
+
+    def available_voices(self) -> tuple[str, ...]:
+        return self.VOICES
+
+    def _load(self):
+        if self._pipeline is None:
+            module = importlib.import_module("indicvoice")
+            pipeline_type = getattr(module, "IndicPipeline")
+            self._pipeline = pipeline_type(lang_code="hi", repo_id=self.model_id)
+        return self._pipeline
+
+    def synthesize(self, request: SpeechLineRequest, voice: str, output_path: str | Path) -> TTSResult:
+        if voice not in self.VOICES:
+            raise ValueError(f"Unsupported IndicVoice voice: {voice}")
+        try:
+            import numpy as np
+        except ImportError as exc:
+            raise RuntimeError("IndicVoice adapter requires NumPy") from exc
+        output = Path(output_path).expanduser().resolve()
+        output.parent.mkdir(parents=True, exist_ok=True)
+        chunks = [
+            np.asarray(audio, dtype=np.float32).reshape(-1)
+            for _graphemes, _phonemes, audio in self._load()(request.text, voice=voice)
+        ]
+        if not chunks:
+            raise RuntimeError("IndicVoice returned no speech chunks")
+        pcm = np.clip(np.concatenate(chunks), -1.0, 1.0)
+        pcm16 = (pcm * 32767.0).astype("<i2")
+        with wave.open(str(output), "wb") as wav:
+            wav.setnchannels(1)
+            wav.setsampwidth(2)
+            wav.setframerate(24000)
+            wav.writeframes(pcm16.tobytes())
+        return _inspect_output(self.candidate_id, voice, output)
+
+
 CANDIDATE_CAPABILITIES = {
     "indic-tiny-tts-hindi": {"voices": ("male", "female"), "language": "hi"},
     "laghu-tts-7m-hindi": {"voices": ("male", "female"), "language": "hi"},
