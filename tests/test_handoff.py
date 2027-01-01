@@ -87,5 +87,18 @@ class HandoffAdapterTests(unittest.TestCase):
                     clips_from_handoffs(sfx_manifest=manifest, sfx_gain=gain)
 
 
+    def test_rejects_non_integer_handoff_sample_rate(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            manifest = self.write_manifest(root, "sfx.json", "SfxMason-TS", "events")
+            for rate in (24000.0, True, "24000"):
+                with self.subTest(rate=rate):
+                    data = json.loads(manifest.read_text())
+                    data["audio"]["sample_rate"] = rate
+                    manifest.write_text(json.dumps(data))
+                    with self.assertRaisesRegex(ValueError, "integer 24000"):
+                        clips_from_handoffs(sfx_manifest=manifest)
+
+
 if __name__ == "__main__":
     unittest.main()
