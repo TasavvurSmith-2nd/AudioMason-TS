@@ -29,12 +29,11 @@ def inspect_wav(
     max_silence_ratio: float = 0.98,
 ) -> AudioQCReport:
     """Inspect PCM WAV technical integrity; this does not assess speech quality."""
-    if min_sample_rate <= 0:
-        raise ValueError("min_sample_rate must be positive")
-    if not 0.0 <= max_clipping_ratio <= 1.0:
-        raise ValueError("max_clipping_ratio must be between 0 and 1")
-    if not 0.0 <= max_silence_ratio <= 1.0:
-        raise ValueError("max_silence_ratio must be between 0 and 1")
+    if type(min_sample_rate) is not int or min_sample_rate <= 0:
+        raise ValueError("min_sample_rate must be a positive integer")
+    for name, value in (("max_clipping_ratio", max_clipping_ratio), ("max_silence_ratio", max_silence_ratio)):
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or not 0.0 <= value <= 1.0:
+            raise ValueError(f"{name} must be a finite number between 0 and 1")
     with wave.open(str(path), "rb") as wav:
         channels = wav.getnchannels()
         width = wav.getsampwidth()
@@ -50,19 +49,19 @@ def inspect_wav(
     if len(raw) % frame_width:
         raise ValueError("WAV payload is not aligned to complete frames")
 
-    values: list[int] = []
     if width == 1:
         values = [byte - 128 for byte in raw]
         peak_limit = 127
     else:
-        for offset in range(0, len(raw), width):
-            chunk = raw[offset:offset + width]
-            values.append(int.from_bytes(chunk, "little", signed=True))
+        values = [
+            int.from_bytes(raw[offset:offset + width], "little", signed=True)
+            for offset in range(0, len(raw), width)
+        ]
         peak_limit = (1 << (8 * width - 1)) - 1
 
     total = len(values)
-    peak = max((abs(v) for v in values), default=0)
-    mean_square = sum(v * v for v in values) / total if total else 0.0
+    peak = max((abs(value) for value in values), default=0)
+    mean_square = sum(value * value for value in values) / total if total else 0.0
     rms = math.sqrt(mean_square)
     peak_dbfs = 20 * math.log10(peak / peak_limit) if peak else float("-inf")
     rms_dbfs = 20 * math.log10(rms / peak_limit) if rms else float("-inf")
