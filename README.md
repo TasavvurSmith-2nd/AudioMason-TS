@@ -1,6 +1,6 @@
 # AudioMason-TS
 
-> **Phase 1 authority (2027-01-01):** The active scope is Hindi-only, Devanagari-first AI voice generation with a fixed six-role voice roster (two male character voices, two female character voices, and one fixed male plus one fixed female narrator voice), plus validated audio mixing, SFX/BGM handoff, and technical QC. TTS means speech/voice only; SFX and instrumental BGM belong to their own engines. The branch currently contains 11 TTS adapter paths (9 native-voice candidate adapters/releases and 2 reference-cloning paths), but model inference and listening/pronunciation acceptance are still pending. Voice-specific expression controls are fail-closed unless a backend demonstrates support. Historical multi-language/12-voice research below is reference material, not active Phase 1 scope. No model is production-approved solely because CI passes.
+> **Phase 1 authority (2027-01-01):** The active scope is Hindi-only, Devanagari-first AI voice generation with a fixed six-role voice roster (two male character voices, two female character voices, and one fixed male plus one fixed female narrator voice), plus validated audio mixing, SFX/BGM handoff, and technical QC. TTS means speech/voice only; SFX and instrumental BGM belong to their own engines. The branch currently contains 11 TTS adapter paths (9 native-voice candidate adapters/releases and 2 reference-cloning paths), but model inference and listening/pronunciation acceptance are still pending. Voice-specific expression controls are fail-closed unless a backend demonstrates support. Historical multi-language/12-voice research below is reference material, not active Phase 1 scope. Older architecture tables describe future design directions unless explicitly listed in the current implementation section; they are not claims of completed modules. No model is production-approved solely because CI passes.
 
 
 ## Purpose
@@ -12,13 +12,13 @@ The architecture is provider-independent: model providers and processing backend
 ## System ownership and integration
 
 - **HyperAutomation-TS** owns the Director, story/scene orchestration, immutable dialogue source, audio-mode decisions, and cross-engine timeline coordination.
-- **AudioMason-TS** owns voice production and final audio assembly: speaker profiles, voice direction, language/pronunciation preparation, TTS routing, speech generation, alignment, audio enhancement, mixing, quality control, and export.
+- **AudioMason-TS** owns Phase 1 voice request contracts, Hindi TTS candidate adapters, validated PCM WAV mixing, SFX/BGM handoff, and technical WAV QC. Word alignment, ASR, audio enhancement, speaker verification, and advanced voice editing remain future capabilities.
 - **SfxMason-TS** owns sound effects, Foley, ambience, procedural/AI SFX generation, licensed sound sourcing, spatial treatment, and SFX-specific QC; it returns approved SFX stems and timing/provenance metadata to AudioMason-TS.
 - **BgmMason-TS** owns background-music generation/sourcing, composition, scene mood, transitions, loops, and music-specific QC; it returns approved music stems and timing metadata to AudioMason-TS.
 - **VideoMason-TS** consumes approved dialogue audio and timing metadata for animation and video synchronization.
 - **PhotoMason-TS** has no direct runtime dependency on AudioMason-TS.
 
-The Director remains the authority for story and scene decisions. VoiceMason must not create a second Director or independently rewrite story content.
+The Director remains the authority for story and scene decisions. AudioMason must not create a second Director or independently rewrite story content.
 
 ## High-level architecture
 
@@ -55,7 +55,7 @@ HyperAutomation-TS Director
 | `voice-intake` | Validate Director instructions, dialogue, speakers, language, audio mode, and timeline metadata. |
 | `voice-profiles` | Store stable speaker identity, voice references, language capability, and profile settings. |
 | `voice-director` | Convert approved emotion and delivery intent into model-neutral expression/prosody controls. |
-| `language-frontend` | Handle Hindi, Urdu, and English text preparation, normalization, pronunciation lexicons, and language-specific grapheme-to-phoneme support. |
+| `language-frontend` | Phase 1: Hindi Devanagari text validation and pronunciation challenge coverage. Multilingual normalization and grapheme-to-phoneme support are deferred. |
 | `tts-router` | Select a compatible model based on language, voice identity, expression controls, runtime, and quality requirements. |
 | `tts-adapters` | Provide replaceable, provider-specific interfaces for speech generation. |
 | `voice-consistency` | Check that a speaker's identity remains stable across lines and scenes. |
