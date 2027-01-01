@@ -197,5 +197,18 @@ class TTSAdapterContractTests(unittest.TestCase):
                 _fresh_output_path(directory)
 
 
+    def test_output_validator_rejects_wav_with_truncated_pcm_payload(self):
+        with tempfile.TemporaryDirectory() as root:
+            path = Path(root) / "short-payload.wav"
+            with wave.open(str(path), "wb") as wav:
+                wav.setnchannels(1)
+                wav.setsampwidth(2)
+                wav.setframerate(24000)
+                wav.writeframes(b"\\x01\\x00" * 2400)
+            path.write_bytes(path.read_bytes()[:-200])
+            with self.assertRaisesRegex(RuntimeError, "truncated"):
+                _inspect_output("test", "female", path)
+
+
 if __name__ == "__main__":
     unittest.main()
