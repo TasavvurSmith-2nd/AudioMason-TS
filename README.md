@@ -14,7 +14,7 @@ These rules govern documentation, architecture, code, dependencies, tests and fu
 
 ## Purpose and ownership
 
-AudioMason-TS generates AI voiceover and handles final audio assembly. HyperAutomation-TS remains the authority for story, scene, immutable dialogue, approvals and timeline. SfxMason-TS generates sound effects; BgmMason-TS generates instrumental background music. AudioMason receives their approved outputs and performs final mixing/QC/export.
+SpeechMason-TS generates AI voiceover and handles final audio assembly. HyperAutomation-TS remains the authority for story, scene, immutable dialogue, approvals and timeline. SfxMason-TS generates sound effects; BgmMason-TS generates instrumental background music. SpeechMason receives their approved outputs and performs final mixing/QC/export.
 
 ## Locked Phase 1 specification
 
@@ -86,7 +86,7 @@ Preserve and study the listed candidates for useful general methods only: Indic 
 ## Audio handoff and output
 
 - Accept approved SFX from SfxMason-TS and instrumental-only BGM from BgmMason-TS.
-- AudioMason owns final mix, gain staging, dialogue-aware ducking, fades, master QC and export.
+- SpeechMason owns final mix, gain staging, dialogue-aware ducking, fades, master QC and export.
 - Preserve source event/cue IDs, timing, format, generation provenance and QC status in versioned manifests.
 - Use the agreed shared audio format only where the handoff contract confirms it; validate/resample explicitly rather than assuming formats match.
 
