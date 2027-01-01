@@ -32,6 +32,18 @@ class AudioQCTests(unittest.TestCase):
             self.assertFalse(report.passed)
             self.assertIn("clipping_detected", report.warnings)
 
+
+    def test_invalid_qc_thresholds_are_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "clean.wav"
+            self.write_wav(path, [1000, -1000] * 100)
+            with self.assertRaises(ValueError):
+                inspect_wav(path, max_clipping_ratio=1.1)
+            with self.assertRaises(ValueError):
+                inspect_wav(path, max_silence_ratio=-0.1)
+            with self.assertRaises(ValueError):
+                inspect_wav(path, min_sample_rate=0)
+
     def test_silence_and_low_sample_rate_are_reported(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "silent.wav"
