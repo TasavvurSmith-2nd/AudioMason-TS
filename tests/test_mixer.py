@@ -1,0 +1,47 @@
+import tempfile
+import unittest
+import wave
+from pathlib import Path
+
+from audiomason.mixer import AudioClip, mix_timeline
+
+
+def make_tone(path: Path, value: int, count: int = 2400):
+    with wave.open(str(path), "wb") as wav:
+        wav.setnchannels(1)
+        wav.setsampwidth(2)
+        wav.setframerate(24000)
+        wav.writeframes(b"".join(int(value).to_bytes(2, "little", signed=True) for _ in range(count)))
+
+
+class MixerTests(unittest.TestCase):
+    def test_aligns_clips_and_writes_master(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            make_tone(root / "voice.wav", 10000)
+            make_tone(root / "bgm.wav", 4000)
+            output = mix_timeline([
+                AudioClip(root / "voice.wav", start_ms=0, gain=1.0, track="voice"),
+                AudioClip(root / "bgm.wav", start_ms=500, gain=0.2, track="bgm"),
+            ], root / "master.wav", duration_ms=1500)
+            with wave.open(str(output), "rb") as wav:
+                self.assertEqual(wav.getnframes(), 36000)
+                self.assertEqual(wav.getframerate(), 24000)
+
+    def test_rejects_incompatible_sample_rates(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            make_tone(root / "a.wav", 1000)
+            make_tone(root / "b.wav", 1000)
+            with self.assertRaises(ValueError):
+                mix_timeline([AudioClip(root / "a.wav"), AudioClip(root / "b.wav")],
+                             root / "out.wav", sample_rate=44100)
+
+    def test_requires_at_least_one_clip(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            with self.assertRaises(ValueError):
+                mix_timeline([], Path(tmp) / "empty.wav")
+
+
+if __name__ == "__main__":
+    unittest.main()
