@@ -37,12 +37,11 @@ class TTSAdapterContractTests(unittest.TestCase):
 
     def test_mithi_flash_and_edge_use_documented_cli_contract(self):
         with tempfile.TemporaryDirectory() as root:
-            for factory, candidate_id in (
+            for factory, candidate_id, voice in (
                 (mithi_v1_flash, "mithi-v1-flash", "satvik"),
                 (mithi_v2_flash, "mithi-v2-flash", "ahana"),
                 (mithi_v1_edge, "mithi-v1-edge", "ahana"),
             ):
-                factory, candidate_id, voice = factory
                 adapter = factory(root)
                 argv = adapter.argv_builder("python", Path(root), Path("line.txt"),
                                             Path("out.wav"), voice, "नमस्ते")
