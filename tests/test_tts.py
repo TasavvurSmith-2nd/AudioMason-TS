@@ -143,6 +143,22 @@ class TTSAdapterContractTests(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 _inspect_output("test", "female", path)
 
+    def test_runtime_parameter_validation_rejects_invalid_values(self):
+        with tempfile.TemporaryDirectory() as root:
+            for timeout in (0, -1, True, 1.5):
+                with self.subTest(timeout=timeout), self.assertRaises(ValueError):
+                    CommandTTSAdapter("test", root, ("male",), lambda *args: [], timeout_seconds=timeout)
+            for threads in (0, -1, True, 1.5):
+                with self.subTest(threads=threads), self.assertRaises(ValueError):
+                    mithi_tiny(root, threads=threads)
+        from audiomason.tts import Maya2NativeTTSAdapter
+        for seats in (0, -1, True, 1.5):
+            with self.subTest(seats=seats), self.assertRaises(ValueError):
+                Maya2NativeTTSAdapter(max_seats=seats)
+        for tokens in (0, -1, True, 1.5):
+            with self.subTest(tokens=tokens), self.assertRaises(ValueError):
+                MossTTSReferenceAdapter("model", "candidate", max_new_tokens=tokens)
+
     def test_request_text_is_devanagari_and_preserved(self):
         request = SpeechLineRequest("line-1", "क़रीब एक फ़रिश्ता खड़ा था।", "narrator-male")
         self.assertEqual(request.text, "क़रीब एक फ़रिश्ता खड़ा था।")
