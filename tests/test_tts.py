@@ -7,7 +7,8 @@ from audiomason.contracts import SpeechLineRequest
 from audiomason.tts import (
     CANDIDATE_CAPABILITIES, CommandTTSAdapter, _inspect_output,
     laghu_tts, mithi_tiny, mithi_v1_flash, mithi_v2_flash, mithi_v1_edge,
-    IndicVoiceTTSAdapter, tiny_voca_indic,
+    IndicVoiceTTSAdapter, MossTTSReferenceAdapter, moss_tts_v15, moss_tts_local_v15,
+    tiny_voca_indic,
 )
 
 
@@ -17,8 +18,11 @@ class TTSAdapterContractTests(unittest.TestCase):
             "indic-tiny-tts-hindi", "laghu-tts-7m-hindi", "maya2-native",
             "tiny-voca-indic-30m", "mithi-tiny", "mithi-v1-flash",
             "mithi-v2-flash", "mithi-v1-edge", "indicvoice-82m",
+            "moss-tts-v1.5", "moss-tts-local-v1.5",
         })
         self.assertTrue(all(item["language"] == "hi" for item in CANDIDATE_CAPABILITIES.values()))
+        self.assertEqual(CANDIDATE_CAPABILITIES["moss-tts-v1.5"]["voice_mode"], "reference_audio")
+        self.assertEqual(CANDIDATE_CAPABILITIES["moss-tts-local-v1.5"]["voices"], ())
 
     def test_candidate_voice_counts_are_not_misrepresented_as_six(self):
         self.assertEqual(len(CANDIDATE_CAPABILITIES["mithi-tiny"]["voices"]), 2)
@@ -36,6 +40,14 @@ class TTSAdapterContractTests(unittest.TestCase):
                 self.assertEqual(len(factory(root).available_voices()), 10)
             self.assertEqual(IndicVoiceTTSAdapter().available_voices(),
                              ("af_heart", "af_bella", "am_adam"))
+
+    def test_moss_reference_cloning_is_separate_from_native_voice_roster(self):
+        self.assertEqual(moss_tts_v15().available_voices(), ())
+        self.assertEqual(moss_tts_local_v15().available_voices(), ())
+        self.assertEqual(
+            sum(len(item["voices"]) for item in CANDIDATE_CAPABILITIES.values()),
+            52,
+        )
 
     def test_registry_contains_52_candidate_specific_voice_choices(self):
         self.assertEqual(
