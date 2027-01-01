@@ -226,7 +226,7 @@ def laghu_tts(model_dir: str | Path, *, voice_clone_ids: tuple[str, ...] = ()) -
     ):
         raise ValueError("voice_clone_ids must be a tuple of unique non-empty custom voice IDs")
     if len(voice_clone_ids) != len(set(voice_clone_ids)):
-        raise ValueError("voice_clone_ids must not contain duplicates")
+        raise ValueError("voice_clone_ids must be unique and must not contain duplicates")
     return CommandTTSAdapter(
         "laghu-tts-7m-hindi", model_dir, ("male", "female", *voice_clone_ids),
         lambda py, root, text_file, out, voice, text: [
