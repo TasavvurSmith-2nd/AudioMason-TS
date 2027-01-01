@@ -67,8 +67,8 @@ class MixerTests(unittest.TestCase):
             for peak_limit in (0, -0.1, 1.01):
                 with self.subTest(peak_limit=peak_limit):
                     with self.assertRaises(ValueError):
-                        mix_timeline([AudioClip(root / "voice.wav")],
-                                     root / "out.wav", peak_limit=peak_limit)
+                        mix_timeline([AudioClip(root / "voice.wav")], root / "out.wav",
+                                     peak_limit=peak_limit)
 
     def test_rejects_non_positive_target_sample_rate(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -96,6 +96,17 @@ class MixerTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "fade durations"):
                 AudioClip(path, fade_in_ms=-1)
 
+    def test_audio_clip_rejects_bool_and_non_numeric_values(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "tone.wav"
+            make_tone(path, 1000)
+            for kwargs in (
+                {"start_ms": True}, {"fade_in_ms": True},
+                {"fade_out_ms": 1.5}, {"gain": True}, {"gain": "0.5"},
+            ):
+                with self.subTest(kwargs=kwargs), self.assertRaises(ValueError):
+                    AudioClip(path, **kwargs)
+
     def test_mixer_rejects_non_finite_gain_controls(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -112,8 +123,19 @@ class MixerTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             make_tone(root / "voice.wav", 1000)
-            with self.assertRaisesRegex(ValueError, "duration_ms"):
-                mix_timeline([AudioClip(root / "voice.wav")], root / "out.wav", duration_ms=1.5)
+            for duration in (1.5, True):
+                with self.subTest(duration=duration), self.assertRaisesRegex(ValueError, "duration_ms"):
+                    mix_timeline([AudioClip(root / "voice.wav")], root / "out.wav", duration_ms=duration)
+
+    def test_mixer_rejects_boolean_numeric_controls(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            make_tone(root / "voice.wav", 1000)
+            for kwargs in (
+                {"sample_rate": True}, {"peak_limit": True}, {"bgm_duck_gain": False},
+            ):
+                with self.subTest(kwargs=kwargs), self.assertRaises(ValueError):
+                    mix_timeline([AudioClip(root / "voice.wav")], root / "out.wav", **kwargs)
 
 
 if __name__ == "__main__":
