@@ -138,5 +138,41 @@ class MixerTests(unittest.TestCase):
                     mix_timeline([AudioClip(root / "voice.wav")], root / "out.wav", **kwargs)
 
 
+    def test_ducking_uses_merged_overlapping_voice_intervals(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            make_tone(root / "voice_a.wav", 1, count=2400)
+            make_tone(root / "voice_b.wav", 1, count=2400)
+            make_tone(root / "bgm.wav", 10000, count=12000)
+            output = mix_timeline([
+                AudioClip(root / "voice_a.wav", start_ms=100, track="voice"),
+                AudioClip(root / "voice_b.wav", start_ms=150, track="voice"),
+                AudioClip(root / "bgm.wav", track="bgm"),
+            ], root / "merged-duck.wav", bgm_duck_gain=0.2)
+            with wave.open(str(output), "rb") as wav:
+                import array
+                pcm = array.array("h")
+                pcm.frombytes(wav.readframes(wav.getnframes()))
+            self.assertAlmostEqual(pcm[0], 10000, delta=2)
+            self.assertAlmostEqual(pcm[2400], 2000, delta=2)
+            self.assertAlmostEqual(pcm[4800], 2000, delta=2)
+            self.assertAlmostEqual(pcm[7200], 10000, delta=2)
+
+    def test_non_voice_tracks_do_not_trigger_bgm_ducking(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            make_tone(root / "sfx.wav", 1, count=2400)
+            make_tone(root / "bgm.wav", 10000, count=2400)
+            output = mix_timeline([
+                AudioClip(root / "sfx.wav", track="sfx"),
+                AudioClip(root / "bgm.wav", track="bgm"),
+            ], root / "sfx-no-duck.wav", bgm_duck_gain=0.1)
+            with wave.open(str(output), "rb") as wav:
+                import array
+                pcm = array.array("h")
+                pcm.frombytes(wav.readframes(wav.getnframes()))
+            self.assertAlmostEqual(pcm[0], 10000, delta=2)
+
+
 if __name__ == "__main__":
     unittest.main()
