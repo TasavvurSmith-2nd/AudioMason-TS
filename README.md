@@ -10,7 +10,7 @@
 
 These rules govern documentation, architecture, code, dependencies, tests and future integration. Preserve candidate lists as **REFERENCE ONLY**; their presence never authorizes integration.
 
-**Architecture note:** The existing `ARCHITECTURE.md` is a prior draft and must be reconciled with this locked Phase 1 README before implementation relies on it.
+**Architecture note:** `ARCHITECTURE.md` has been synchronized with this locked Phase 1 README.
 
 ## Purpose and ownership
 
