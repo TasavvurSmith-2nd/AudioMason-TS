@@ -42,6 +42,10 @@ def mix_timeline(clips: Iterable[AudioClip], output_path: str | Path, *,
     items = list(clips)
     if not 0.0 <= bgm_duck_gain <= 1.0:
         raise ValueError("bgm_duck_gain must be between 0 and 1")
+    if not 0.0 < peak_limit <= 1.0:
+        raise ValueError("peak_limit must be greater than 0 and at most 1")
+    if sample_rate is not None and sample_rate <= 0:
+        raise ValueError("sample_rate must be positive")
     if not items:
         raise ValueError("At least one audio clip is required")
     decoded = []
