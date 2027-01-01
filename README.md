@@ -1,4 +1,4 @@
-# AudioMason-TS
+# SpeechMason-TS
 
 ## Five governing rules
 
