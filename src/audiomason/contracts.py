@@ -101,8 +101,9 @@ class SpeechLineRequest:
             raise ValueError("line_id and Devanagari text are required")
         if self.voice_id not in {voice.voice_id for voice in ALL_VOICES}:
             raise ValueError(f"unknown voice_id: {self.voice_id}")
-        if any(ord(char) > 127 for char in self.text) is False:
-            raise ValueError("Phase 1 text input must use Devanagari, not Roman-only text")
+        letters = [char for char in self.text if char.isalpha()]
+        if not letters or any(not ("\\u0900" <= char <= "\\u097F") for char in letters):
+            raise ValueError("Phase 1 alphabetic text must use Devanagari")
 
     @property
     def is_narration(self) -> bool:
