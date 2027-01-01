@@ -370,3 +370,20 @@ Use a separate virtual environment per upstream model; their Python/PyTorch requ
 - **Maya 2 Native:** install the official `maya2-native` engine with its CUDA 12.8 instructions. This is not a practical Android/CPU candidate; it remains in the comparison set but requires a compatible NVIDIA GPU host.
 
 Model IDs and upstream install instructions can change. Follow the linked model card/repository release that you actually install, and retain its license/NOTICE files with any redistributed model bundle.
+
+
+### Run the same pronunciation suite on every candidate
+
+The suite emits four separate WAV files plus a JSON manifest. Reuse the same text, then change only candidate and native voice to make listening comparisons fair:
+
+```bash
+PYTHONPATH=src python scripts/tts_pronunciation_benchmark.py \
+  --candidate indic-tiny-tts-hindi --voice female \
+  --output-dir samples/indic-female
+
+PYTHONPATH=src python scripts/tts_pronunciation_benchmark.py \
+  --candidate mithi-tiny --model-dir ./mithi-tiny --voice charvi \
+  --output-dir samples/mithi-charvi
+```
+
+Repeat for Laghu, Tiny Voca and Maya 2 on compatible hardware. The generated manifest records the exact test text, voice ID, WAV format and duration; it intentionally does not score pronunciation automatically because that requires a trusted Hindi reference transcript/ASR or human listening review.
