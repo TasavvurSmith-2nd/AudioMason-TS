@@ -1,5 +1,16 @@
 # AudioMason-TS
 
+## Five governing rules
+
+1. **Original architecture from candidate research:** Study the methods, workflows and tools of every listed reference candidate, then design and implement our own independently written architecture and methods inspired by useful general ideas.
+2. **No candidate integration:** Candidates are research references only. Do not integrate, depend on, fork, vendor, copy or ship candidate code, models, weights, packages or runtime adapters. No candidate is an implementation dependency.
+3. **Phone and GitHub compatibility:** Keep code and architecture practical for the user's Android-phone workflow and GitHub-based development: lightweight, CPU-first where feasible, minimal setup, reproducible tests and GitHub Actions compatibility. Do not assume desktop GPU access.
+4. **Consult on complications:** If a blocker, material trade-off, unclear requirement, licensing/copyright concern or architecture decision arises, pause the affected decision and ask the user. Do not silently expand scope or make a risky assumption.
+5. **Verifiable progress reporting:** Report per-repository and overall progress percentages with milestone notes. Percentages must represent completed, verifiable work, identify blockers and pending decisions, and must not be presented as time estimates. Give realistic remaining-time ranges only when evidence supports them.
+
+These rules govern planning, code, tests, dependencies, documentation and future integrations. Candidate lists are preserved as **REFERENCE ONLY**; their presence does not authorize integration.
+
+
 ## Purpose
 
 AudioMason-TS is the modular voice-production engine in the TasavvurSmith automation ecosystem. It turns Director-approved dialogue and audio instructions into validated, synchronized speech and audio assets. It is not merely a thin wrapper around one text-to-speech (TTS) provider.
@@ -30,7 +41,7 @@ AudioMason-TS Orchestrator
   ├── Voice Director
   ├── Language Frontend & Pronunciation
   ├── TTS Model Router
-  │     └── Provider / Model Adapters
+  │     └── Original internal speech engine
   ├── Speech Generation
   ├── Audio Intelligence
   │     ├── Word / Segment Alignment
@@ -54,7 +65,7 @@ HyperAutomation-TS Director
 | `voice-director` | Convert approved emotion and delivery intent into model-neutral expression/prosody controls. |
 | `language-frontend` | Handle Hindi, Urdu, and English text preparation, normalization, pronunciation lexicons, and language-specific grapheme-to-phoneme support. |
 | `tts-router` | Select a compatible model based on language, voice identity, expression controls, runtime, and quality requirements. |
-| `tts-adapters` | Provide replaceable, provider-specific interfaces for speech generation. |
+| `speech-engine` | Implement original speech-generation methods without candidate runtime dependencies. |
 | `voice-consistency` | Check that a speaker's identity remains stable across lines and scenes. |
 | `audio-alignment` | Produce segment- and word-level timing metadata for synchronization. |
 | `audio-enhancement` | Apply optional denoising and speech cleanup without damaging voice identity or pronunciation. |
@@ -96,7 +107,7 @@ These are research candidates, not yet approved or integrated production voices.
 | Noise reduction | DeepFilterNet evaluation | Enhancement must not alter phonemes, timbre, or intended expression. |
 | Audio processing | Pedalboard; FFmpeg | Use for deterministic processing, mixing, conversion, and export. |
 
-No candidate in these tables should be treated as an integrated dependency until repository/model maintenance, code and model-weight licenses, supported languages, hardware/runtime, and output quality have been reviewed. The user's Gemini TTS Fola sample remains a quality benchmark; it is not automatically a required dependency.
+All candidates in these tables are reference-only and are never eligible for direct integration. Study general techniques only; implement original code independently. The user's Gemini TTS Fola sample remains a quality benchmark; it is not automatically a required dependency.
 
 ### Voice Edit and expression controls
 
@@ -189,7 +200,7 @@ The audio mode is an authoritative Director instruction and must be enforced at 
 2. Resolve each speaker's stable voice profile and permitted reference assets.
 3. Prepare language-specific text and pronunciation without changing the source dialogue.
 4. Resolve voice direction and per-line expression controls.
-5. Route each line to a compatible TTS adapter.
+5. Route each line through the project-owned speech-engine boundary.
 6. Generate speech and retain model/version/configuration metadata.
 7. Align speech to segments and words; run ASR and pronunciation checks.
 8. Run speaker-consistency, audio-integrity, and content-fidelity QC.
