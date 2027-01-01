@@ -489,3 +489,8 @@ This section supersedes older roadmap, roster, language, and status statements a
 The fixed six-voice roster is not yet selected. No TTS candidate is production-approved until actual Hindi samples pass pronunciation, naturalness, identity consistency, delivery-control, dialogue-fidelity, timing, licensing, and hardware checks. Model adapters and passing unit tests are not proof of listening quality. Voice effects are exposed only where the selected backend documents and demonstrates support.
 
 Current implementation includes a validated WAV mixer and tested adapter contracts; real model inference, voice selection, alignment/ASR quality validation, and final production master acceptance remain open.
+
+
+## TTS expression capability guard — 2027-01-01
+
+The Phase 1 voice adapters now fail closed when a request contains expression controls or non-speech vocalization events that the candidate has not explicitly demonstrated. Unsupported whisper, pitch, speed, stammer, pauses, elongation, cough, or whistle requests are not silently discarded or falsely reported as applied. The current candidate adapters accept neutral speech requests only until a backend-specific capability mapping and listening tests are implemented. Non-speech events remain outside the ordinary TTS speech path.
