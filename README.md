@@ -77,7 +77,7 @@ AudioMason owns final gain staging, dialogue-aware ducking, fades, master QC and
 
 ## Verified repository status
 
-The phase-1-foundation branch now contains initial request/voice contracts, Hindi Devanagari validation, mandatory pronunciation-suite constants, unit tests and a lightweight CPU-only test workflow. These are contract foundations only: no speech engine or real voice-generation output is implemented or approved. Do not claim CI success until the workflow run passes.
+The phase-1-foundation branch contains initial request/voice contracts, Hindi Devanagari validation, mandatory pronunciation-suite constants, unit tests and a lightweight CPU-only workflow. The initial unit tests passed in GitHub Actions. These are contract foundations only: no speech engine or real voice-generation output is implemented or approved.
 
 **Phase 1: Hindi / Devanagari / six voice slots / AI-generated voiceover / instrumental BGM.**
 
