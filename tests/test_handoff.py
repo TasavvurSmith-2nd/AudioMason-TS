@@ -79,6 +79,13 @@ class HandoffAdapterTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "24000"):
                 clips_from_handoffs(sfx_manifest=manifest)
 
+    def test_rejects_non_finite_or_non_numeric_handoff_gains(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            manifest = self.write_manifest(Path(tmp), "sfx.json", "SfxMason-TS", "events")
+            for gain in (float("nan"), float("inf"), -0.1, True, "0.5"):
+                with self.subTest(gain=gain), self.assertRaisesRegex(ValueError, "finite non-negative"):
+                    clips_from_handoffs(sfx_manifest=manifest, sfx_gain=gain)
+
 
 if __name__ == "__main__":
     unittest.main()
