@@ -428,3 +428,35 @@ Permissive model licenses do not prove output quality. Preserve each model's own
 
 The smoke and pronunciation benchmark scripts now expose these candidates. Core CI validates adapters and command contracts only; it does not download weights or claim inference quality. Actual WAV generation and listening remain the next verification gate.
 
+
+
+
+## Additional Hindi reference-clone candidates (2027-01-01)
+
+Two more Apache-2.0 Hindi-capable models are now exposed as optional reference-cloning candidates:
+
+| Candidate | Model | Voice mode | Hardware note |
+|---|---|---|---|
+| MOSS-TTS v1.5 | `OpenMOSS-Team/MOSS-TTS-v1.5` | Zero-shot reference-audio cloning; no fixed preset roster | 8B model; treat as remote-GPU evaluation only. |
+| MOSS-TTS Local v1.5 | `OpenMOSS-Team/MOSS-TTS-Local-Transformer-v1.5` | Same reference-audio cloning workflow | 4B model; still a heavyweight GPU candidate. |
+
+Both model cards document Hindi among the supported languages and use the Apache-2.0 license. The adapter uses the upstream `AutoProcessor` / `AutoModel` generation API, passes Hindi explicitly, and writes a 16-bit PCM WAV. These are **not counted as extra built-in voices**: each candidate clones a supplied reference recording, so the comparison identity comes from the reference audio. Only use reference recordings for which the user has the necessary permission.
+
+Run the same four-case pronunciation benchmark with a permitted reference voice recording:
+
+```bash
+PYTHONPATH=src python scripts/moss_tts_reference_benchmark.py \
+  --variant local-v1.5 \
+  --reference-audio ./reference-voice.wav \
+  --output-dir samples/moss-local-reference
+```
+
+Use `--variant delay-v1.5` to compare the 8B checkpoint. Both variants default to CUDA because their memory requirements make them unsuitable for the Android/CPU-first path. Model weights are not downloaded by core CI. No inference quality is claimed until real samples have been rendered and listened to.
+
+### Current candidate inventory
+
+- **11 TTS adapters:** 9 native-voice model/release adapters plus 2 reference-cloning model adapters.
+- **52 native model-specific voice choices:** kept separate from the two reference-cloning paths.
+- **Hindi-only evaluation:** every candidate must pass the same Devanagari pronunciation suite, including nukta and retroflex/aspirated contrasts.
+- The final six fixed production voices are selected only after listening tests. No model is retained merely because it has more voice IDs.
+
