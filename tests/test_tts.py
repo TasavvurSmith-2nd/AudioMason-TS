@@ -43,6 +43,27 @@ class TTSAdapterContractTests(unittest.TestCase):
             self.assertEqual(argv[3:5], ["--voice", "hi"])
             self.assertIn("क़रीब", argv)
 
+    def test_laghu_cli_matches_upstream_text_file_interface(self):
+        with tempfile.TemporaryDirectory() as root:
+            adapter = laghu_tts(root)
+            argv = adapter.argv_builder("python", Path(root), Path("line.txt"), Path("out.wav"), "female", "नमस्ते")
+            self.assertEqual(argv[1], "speak.py")
+            self.assertIn("--text-file", argv)
+            self.assertIn("--voice", argv)
+            self.assertIn("female", argv)
+
+    def test_mithi_cli_matches_upstream_cpu_interface(self):
+        with tempfile.TemporaryDirectory() as root:
+            adapter = mithi_tiny(root, threads=2)
+            argv = adapter.argv_builder("python", Path(root), Path("line.txt"), Path("out.wav"), "charvi", "नमस्ते")
+            self.assertEqual(argv[1], "run.py")
+            self.assertIn("--device", argv)
+            self.assertIn("cpu", argv)
+            self.assertIn("--lang", argv)
+            self.assertIn("hi", argv)
+            self.assertIn("--voice", argv)
+            self.assertIn("charvi", argv)
+
     def test_output_validator_rejects_missing_file(self):
         with tempfile.TemporaryDirectory() as root:
             with self.assertRaises(RuntimeError):
