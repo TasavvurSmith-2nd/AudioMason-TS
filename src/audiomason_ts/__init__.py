@@ -1,5 +1,3 @@
-"""AudioMason-TS contract foundation."""
-
-from .contracts import DialogueLine, DeliveryIntent, VoiceSlot, validate_hindi_devanagari
-
-__all__ = ["DialogueLine", "DeliveryIntent", "VoiceSlot", "validate_hindi_devanagari"]
+"""Deprecated compatibility namespace; use src.speechmason_ts."""
+from src.speechmason_ts import *  # noqa: F401,F403
+from src.speechmason_ts import __all__
