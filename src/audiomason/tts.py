@@ -126,6 +126,16 @@ class CommandTTSAdapter:
         self, candidate_id: str, model_dir: str | Path, voices: tuple[str, ...],
         argv_builder, *, python: str = sys.executable, timeout_seconds: int = 900,
     ) -> None:
+        if not isinstance(candidate_id, str) or not candidate_id.strip():
+            raise ValueError("candidate_id is required")
+        if not isinstance(voices, tuple) or not voices or any(
+            not isinstance(item, str) or not item.strip() for item in voices
+        ):
+            raise ValueError("voices must be a non-empty tuple of voice identifiers")
+        if len(voices) != len(set(voices)):
+            raise ValueError("voice identifiers must be unique")
+        if not callable(argv_builder):
+            raise ValueError("argv_builder must be callable")
         self.candidate_id = candidate_id
         self.model_dir = Path(model_dir).expanduser().resolve()
         self._voices = voices
@@ -166,6 +176,10 @@ class IndicTinyTTSAdapter:
     candidate_id = "indic-tiny-tts-hindi"
 
     def __init__(self, model_id: str = "sulabhkatiyar/indic-tiny-tts-hindi", device: str = "cpu") -> None:
+        if not isinstance(model_id, str) or not model_id.strip():
+            raise ValueError("model_id is required")
+        if not isinstance(device, str) or not device.strip():
+            raise ValueError("device is required")
         self.model_id = model_id
         self.device = device
         self._model = None
@@ -206,6 +220,13 @@ def mithi_tiny(model_dir: str | Path, *, threads: int = 2) -> CommandTTSAdapter:
 
 def laghu_tts(model_dir: str | Path, *, voice_clone_ids: tuple[str, ...] = ()) -> CommandTTSAdapter:
     """Laghu's documented local CLI adapter."""
+    if not isinstance(voice_clone_ids, tuple) or any(
+        not isinstance(item, str) or not item.strip() or item in {"male", "female"}
+        for item in voice_clone_ids
+    ):
+        raise ValueError("voice_clone_ids must be a tuple of unique non-empty custom voice IDs")
+    if len(voice_clone_ids) != len(set(voice_clone_ids)):
+        raise ValueError("voice_clone_ids must not contain duplicates")
     return CommandTTSAdapter(
         "laghu-tts-7m-hindi", model_dir, ("male", "female", *voice_clone_ids),
         lambda py, root, text_file, out, voice, text: [
@@ -238,6 +259,8 @@ class Maya2NativeTTSAdapter:
     )
 
     def __init__(self, model_id: str = "maya-research/maya2-native", max_seats: int = 1) -> None:
+        if not isinstance(model_id, str) or not model_id.strip():
+            raise ValueError("model_id is required")
         if type(max_seats) is not int or max_seats <= 0:
             raise ValueError("max_seats must be a positive integer")
         self.model_id = model_id
@@ -332,6 +355,8 @@ class IndicVoiceTTSAdapter:
     VOICES = ("af_heart", "af_bella", "am_adam")
 
     def __init__(self, model_id: str = "Bindkushal/IndicVoice-82M") -> None:
+        if not isinstance(model_id, str) or not model_id.strip():
+            raise ValueError("model_id is required")
         self.model_id = model_id
         self._pipeline = None
 
