@@ -290,3 +290,13 @@ Evaluation order: pronunciation accuracy first (including nukta letters and the 
 ## Phase 1 implementation clarification
 
 The earlier broad-language/12-voice sections are superseded by the locked Phase 1 Hindi-only, Devanagari, fixed six-voice scope below. The current branch contains the six-role speech request contracts, PCM WAV timeline mixer, and technical WAV QC inspection (sample rate, duration, peak/RMS, clipping and silence). It does not yet contain a TTS adapter or prove that any provider can realize all expression controls. The fixed roster and pronunciation challenge set are contracts; actual pronunciation acceptance still requires rendered samples and native-speaker review.
+
+
+## Additional Hindi TTS candidates — research update (2027-01-01)
+
+Two small candidates have been added for evaluation; neither is selected or integrated:
+
+- **Tiny Voca Indic 30M** — 29.5M parameters, 14 Indian languages including Hindi, CPU-oriented C++ engine and eight speaking styles; model card describes one female voice per language. It is a useful style-control/low-resource comparison, but one voice does not satisfy the six-identity roster. Check the exact code, model and training-data notices before commercial use. https://huggingface.co/RL10x/tiny-voca-indic-30m
+- **Mithi Tiny** — 13.2M parameters, under 10 MB weights, Hindi and ten other languages, two built-in voices, 24 kHz mono, Apache-2.0 according to its model card. It is an attractive low-resource and permissively licensed baseline, but two voices alone do not meet the fixed six-voice requirement. https://huggingface.co/Oomni/mithi-tiny
+
+Candidate evaluation remains gated on the complete Devanagari/nukta pronunciation suite, voice identity stability, narrator separation and demonstrable expression controls. Small model size or a speaking-style label is not evidence that all required effects (whisper, cough, whistle, stammer, pitch, speed, pauses and optional elongation) work.
