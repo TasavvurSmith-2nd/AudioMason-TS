@@ -44,7 +44,6 @@ class VoiceRosterTests(unittest.TestCase):
         )
         self.assertEqual(len(line.non_speech_events), 2)
 
-
     def test_pronunciation_challenge_set_contains_required_distinctions(self):
         required = (
             "द", "ध", "ढ", "स", "श", "ज्ञ", "क्ष", "अं",
@@ -59,11 +58,25 @@ class VoiceRosterTests(unittest.TestCase):
         self.assertEqual(expression.speed, 1.8)
         self.assertEqual(expression.elongated_spans, ())
 
-    def test_rejects_out_of_range_controls(self):
+    def test_rejects_out_of_range_and_nonfinite_controls(self):
+        for kwargs in (
+            {"speed": 3.0}, {"heavy_voice": 1.5}, {"speed": float("nan")},
+            {"pitch_semitones": float("inf")}, {"confidence": float("nan")},
+            {"confidence": True}, {"speed": True},
+        ):
+            with self.subTest(kwargs=kwargs), self.assertRaises(ValueError):
+                Expression(**kwargs)
+
+    def test_pause_rejects_boolean_and_fractional_timing(self):
+        for args in ((True, 100), (2, 1.5), (-1, 0)):
+            with self.subTest(args=args), self.assertRaises(ValueError):
+                Pause(*args)
+
+    def test_speech_line_requires_typed_expression_and_events(self):
         with self.assertRaises(ValueError):
-            Expression(speed=3.0)
+            SpeechLineRequest("line", "ठीक है।", "narrator-male", expression=None)
         with self.assertRaises(ValueError):
-            Expression(heavy_voice=1.5)
+            SpeechLineRequest("line", "ठीक है।", "narrator-male", non_speech_events=("cough",))
 
 
 if __name__ == "__main__":
