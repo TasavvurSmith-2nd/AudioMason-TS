@@ -1,0 +1,85 @@
+"""Timeline-aware PCM WAV mixer for voice, BGM and SFX stems."""
+from __future__ import annotations
+
+import array
+import wave
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Iterable
+
+
+@dataclass(frozen=True, slots=True)
+class AudioClip:
+    path: str | Path
+    start_ms: int = 0
+    gain: float = 1.0
+    fade_in_ms: int = 0
+    fade_out_ms: int = 0
+    track: str = "voice"
+
+    def __post_init__(self) -> None:
+        if self.start_ms < 0 or self.gain < 0:
+            raise ValueError("start_ms and gain must be non-negative")
+        if self.fade_in_ms < 0 or self.fade_out_ms < 0:
+            raise ValueError("fade durations must be non-negative")
+
+
+def _read_mono_pcm16(path: str | Path) -> tuple[int, list[int]]:
+    with wave.open(str(path), "rb") as wav:
+        if wav.getsampwidth() != 2 or wav.getnchannels() not in (1, 2):
+            raise ValueError("Only 16-bit mono/stereo PCM WAV is supported")
+        rate, channels = wav.getframerate(), wav.getnchannels()
+        data = array.array("h")
+        data.frombytes(wav.readframes(wav.getnframes()))
+        if channels == 2:
+            data = array.array("h", ((data[i] + data[i + 1]) // 2 for i in range(0, len(data), 2)))
+        return rate, list(data)
+
+
+def mix_timeline(clips: Iterable[AudioClip], output_path: str | Path, *,
+                 duration_ms: int | None = None, sample_rate: int | None = None,
+                 peak_limit: float = 0.96) -> Path:
+    items = list(clips)
+    if not items:
+        raise ValueError("At least one audio clip is required")
+    decoded = []
+    target_rate = sample_rate
+    end_ms = 0
+    for clip in items:
+        rate, samples = _read_mono_pcm16(clip.path)
+        if target_rate is None:
+            target_rate = rate
+        if rate != target_rate:
+            raise ValueError("All clips must use the same sample rate; resample before mixing")
+        start = int(clip.start_ms * rate / 1000)
+        end = start + len(samples)
+        end_ms = max(end_ms, int(end * 1000 / rate))
+        decoded.append((clip, samples, start, rate))
+    assert target_rate is not None
+    total_ms = duration_ms if duration_ms is not None else end_ms
+    if total_ms <= 0:
+        raise ValueError("duration_ms must be positive")
+    mix = [0.0] * int(total_ms * target_rate / 1000)
+    for clip, samples, start, rate in decoded:
+        for i, sample in enumerate(samples):
+            pos = start + i
+            if pos >= len(mix):
+                break
+            env = 1.0
+            if clip.fade_in_ms:
+                env = min(env, i / max(1, int(clip.fade_in_ms * rate / 1000)))
+            remaining = len(samples) - i
+            if clip.fade_out_ms:
+                env = min(env, remaining / max(1, int(clip.fade_out_ms * rate / 1000)))
+            mix[pos] += sample * clip.gain * env
+    peak = max((abs(x) for x in mix), default=0.0)
+    scale = min(1.0, peak_limit * 32767 / peak) if peak else 1.0
+    pcm = array.array("h", (max(-32768, min(32767, int(x * scale))) for x in mix))
+    path = Path(output_path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with wave.open(str(path), "wb") as wav:
+        wav.setnchannels(1)
+        wav.setsampwidth(2)
+        wav.setframerate(target_rate)
+        wav.writeframes(pcm.tobytes())
+    return path
