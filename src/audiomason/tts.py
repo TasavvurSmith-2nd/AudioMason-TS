@@ -349,11 +349,11 @@ class IndicVoiceTTSAdapter:
         _validate_tts_request(request)
         if voice not in self.VOICES:
             raise ValueError(f"Unsupported IndicVoice voice: {voice}")
+        output = _fresh_output_path(output_path)
         try:
             import numpy as np
         except ImportError as exc:
             raise RuntimeError("IndicVoice adapter requires NumPy") from exc
-        output = _fresh_output_path(output_path)
         chunks = [
             np.asarray(audio, dtype=np.float32).reshape(-1)
             for _graphemes, _phonemes, audio in self._load()(request.text, voice=voice)
