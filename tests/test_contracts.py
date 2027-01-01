@@ -16,6 +16,18 @@ class AudioContractTests(unittest.TestCase):
         line = DialogueLine("l1", "s1", "ज़िंदगी क़रीब है।", VoiceSlot.CHARACTER_MALE_1, 0)
         self.assertEqual(line.language, "hi-IN")
 
+    def test_narration_requires_dedicated_narrator_slot(self):
+        line = DialogueLine("n1", "s1", "यह एक कहानी है।", VoiceSlot.NARRATOR_FEMALE, 0,
+                            is_narration=True)
+        self.assertTrue(line.voice_slot.is_narrator)
+        with self.assertRaises(ValueError):
+            DialogueLine("n2", "s1", "यह एक कहानी है।", VoiceSlot.CHARACTER_FEMALE_1, 0,
+                         is_narration=True)
+
+    def test_narrator_slot_cannot_be_assigned_to_character_line(self):
+        with self.assertRaises(ValueError):
+            DialogueLine("c1", "s1", "नमस्ते।", VoiceSlot.NARRATOR_MALE, 0)
+
     def test_latin_transliteration_is_rejected(self):
         with self.assertRaises(ValueError):
             DialogueLine("l1", "s1", "Zindagi kareeb hai", VoiceSlot.CHARACTER_MALE_1, 0)
@@ -28,6 +40,10 @@ class AudioContractTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             DialogueLine("l1", "s1", "सागर", VoiceSlot.CHARACTER_MALE_1, 0,
                          delivery=DeliveryIntent(elongate_text="समंदर"))
+
+    def test_negative_pause_is_rejected(self):
+        with self.assertRaises(ValueError):
+            DeliveryIntent(pause_after_ms=-1)
 
     def test_source_hash_is_exact(self):
         self.assertNotEqual(dialogue_sha256("क़रीब"), dialogue_sha256("करीब"))
