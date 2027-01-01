@@ -1,6 +1,7 @@
 import json
 import tempfile
 import unittest
+import wave
 from pathlib import Path
 
 from audiomason.handoff import clips_from_handoffs
@@ -17,6 +18,12 @@ class HandoffAdapterTests(unittest.TestCase):
             "audio": {"path": "scene.wav", "format": "wav_pcm_s16le_mono", "sample_rate": 24000},
             collection: [],
         }
+        audio_path = root / "scene.wav"
+        with wave.open(str(audio_path), "wb") as wav:
+            wav.setnchannels(1)
+            wav.setsampwidth(2)
+            wav.setframerate(24000)
+            wav.writeframes(b"\\x01\\x00" * 2400)
         path.write_text(json.dumps(data), encoding="utf-8")
         return path
 
@@ -98,6 +105,36 @@ class HandoffAdapterTests(unittest.TestCase):
                     manifest.write_text(json.dumps(data))
                     with self.assertRaisesRegex(ValueError, "integer 24000"):
                         clips_from_handoffs(sfx_manifest=manifest)
+
+
+    def test_rejects_missing_handoff_audio_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            manifest = self.write_manifest(root, "sfx.json", "SfxMason-TS", "events")
+            (root / "scene.wav").unlink()
+            with self.assertRaisesRegex(FileNotFoundError, "audio file does not exist"):
+                clips_from_handoffs(sfx_manifest=manifest)
+
+    def test_rejects_wrong_wav_format_even_when_manifest_claims_pcm16(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            manifest = self.write_manifest(root, "sfx.json", "SfxMason-TS", "events")
+            with wave.open(str(root / "scene.wav"), "wb") as wav:
+                wav.setnchannels(2)
+                wav.setsampwidth(2)
+                wav.setframerate(48000)
+                wav.writeframes(b"\\x01\\x00\\x01\\x00" * 100)
+            with self.assertRaisesRegex(ValueError, "24 kHz mono PCM16"):
+                clips_from_handoffs(sfx_manifest=manifest)
+
+    def test_rejects_truncated_handoff_wav_payload(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            manifest = self.write_manifest(root, "sfx.json", "SfxMason-TS", "events")
+            audio = root / "scene.wav"
+            audio.write_bytes(audio.read_bytes()[:-20])
+            with self.assertRaisesRegex(ValueError, "truncated"):
+                clips_from_handoffs(sfx_manifest=manifest)
 
 
 if __name__ == "__main__":
