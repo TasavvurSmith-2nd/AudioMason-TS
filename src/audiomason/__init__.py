@@ -3,7 +3,8 @@
 from .mixer import AudioClip, mix_timeline
 from .qc import AudioQCReport, inspect_wav
 from .handoff import clips_from_handoffs
-from .tts import TTSResult, IndicTinyTTSAdapter, CommandTTSAdapter, mithi_tiny, laghu_tts, tiny_voca_indic, maya2_native, CANDIDATE_CAPABILITIES\nfrom .contracts import (
+from .tts import TTSResult, IndicTinyTTSAdapter, CommandTTSAdapter, mithi_tiny, laghu_tts, tiny_voca_indic, maya2_native, CANDIDATE_CAPABILITIES
+from .contracts import (
     CHARACTER_VOICES, NARRATOR_VOICES, Expression, NonSpeechEvent,
     Pause, SpeechLineRequest, VoiceProfile, VoiceRole,
 )
