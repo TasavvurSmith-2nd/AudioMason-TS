@@ -28,11 +28,20 @@ class TTSAdapterContractTests(unittest.TestCase):
             self.assertEqual(laghu_tts(root).available_voices(), ("male", "female"))
             self.assertEqual(tiny_voca_indic(root).available_voices(), ("female",))
 
-    def test_maya_requires_verified_command_instead_of_guessing(self):
+    def test_maya_exposes_verified_native_voice_roster(self):
+        from audiomason.tts import maya2_native
+        adapter = maya2_native()
+        self.assertIn("Ritvik", adapter.available_voices())
+        self.assertIn("Malini", adapter.available_voices())
+        self.assertEqual(len(adapter.available_voices()), 20)
+
+    def test_tiny_voca_uses_hindi_language_code_not_gender_as_voice(self):
         with tempfile.TemporaryDirectory() as root:
-            with self.assertRaises(ValueError):
-                from audiomason.tts import maya2_native
-                maya2_native(root)
+            adapter = tiny_voca_indic(root)
+            self.assertEqual(adapter.available_voices(), ("hi",))
+            argv = adapter.argv_builder("python", Path(root), Path("line.txt"), Path("out.wav"), "hi", "क़रीब")
+            self.assertEqual(argv[3:5], ["--voice", "hi"])
+            self.assertIn("क़रीब", argv)
 
     def test_output_validator_rejects_missing_file(self):
         with tempfile.TemporaryDirectory() as root:
