@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
 
-from .contracts import SpeechLineRequest
+from .contracts import Expression, SpeechLineRequest
 
 
 @dataclass(frozen=True, slots=True)
@@ -26,6 +26,18 @@ class TTSResult:
     sample_rate: int
     channels: int
     duration_seconds: float
+
+
+def _validate_tts_request(request: SpeechLineRequest) -> None:
+    """Fail closed until a candidate explicitly implements expressive controls."""
+    if request.non_speech_events:
+        raise NotImplementedError(
+            "Non-speech vocalizations are not part of the Phase 1 TTS adapter path"
+        )
+    if request.expression != Expression():
+        raise NotImplementedError(
+            "This TTS candidate has not demonstrated the requested expression controls"
+        )
 
 
 class TTSAdapter(Protocol):
@@ -104,6 +116,7 @@ class CommandTTSAdapter:
         return self._voices
 
     def synthesize(self, request: SpeechLineRequest, voice: str, output_path: str | Path) -> TTSResult:
+        _validate_tts_request(request)
         if voice not in self._voices:
             raise ValueError(f"Unsupported {self.candidate_id} voice: {voice}")
         if not self.model_dir.is_dir():
@@ -142,6 +155,7 @@ class IndicTinyTTSAdapter:
         return self._model
 
     def synthesize(self, request: SpeechLineRequest, voice: str, output_path: str | Path) -> TTSResult:
+        _validate_tts_request(request)
         if voice not in self.available_voices():
             raise ValueError(f"Unsupported Indic Tiny voice: {voice}")
         output = Path(output_path).expanduser().resolve()
@@ -216,6 +230,7 @@ class Maya2NativeTTSAdapter:
         return self._model
 
     def synthesize(self, request: SpeechLineRequest, voice: str, output_path: str | Path) -> TTSResult:
+        _validate_tts_request(request)
         if voice.casefold() not in {item.casefold() for item in self.VOICES}:
             raise ValueError(f"Unsupported Maya 2 Native voice: {voice}")
         selected = next(item for item in self.VOICES if item.casefold() == voice.casefold())
@@ -305,6 +320,7 @@ class IndicVoiceTTSAdapter:
         return self._pipeline
 
     def synthesize(self, request: SpeechLineRequest, voice: str, output_path: str | Path) -> TTSResult:
+        _validate_tts_request(request)
         if voice not in self.VOICES:
             raise ValueError(f"Unsupported IndicVoice voice: {voice}")
         try:
@@ -391,6 +407,7 @@ class MossTTSReferenceAdapter:
         reference_audio: str | Path,
         output_path: str | Path,
     ) -> TTSResult:
+        _validate_tts_request(request)
         import torch
         import torchaudio
         reference = Path(reference_audio).expanduser().resolve()
