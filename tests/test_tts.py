@@ -29,7 +29,8 @@ class TTSAdapterContractTests(unittest.TestCase):
             self.assertEqual(mithi_tiny(root).available_voices(), ("satvik", "charvi"))
             self.assertEqual(laghu_tts(root).available_voices(), ("male", "female"))
             self.assertEqual(tiny_voca_indic(root).available_voices(), ("hi",))
-            for factory in (mithi_v1_flash, mithi_v2_flash, mithi_v1_edge):
+            self.assertEqual(len(mithi_v1_flash(root).available_voices()), 2)
+            for factory in (mithi_v2_flash, mithi_v1_edge):
                 self.assertEqual(len(factory(root).available_voices()), 10)
             self.assertEqual(IndicVoiceTTSAdapter().available_voices(),
                              ("af_heart", "af_bella", "am_adam"))
@@ -37,19 +38,20 @@ class TTSAdapterContractTests(unittest.TestCase):
     def test_mithi_flash_and_edge_use_documented_cli_contract(self):
         with tempfile.TemporaryDirectory() as root:
             for factory, candidate_id in (
-                (mithi_v1_flash, "mithi-v1-flash"),
-                (mithi_v2_flash, "mithi-v2-flash"),
-                (mithi_v1_edge, "mithi-v1-edge"),
+                (mithi_v1_flash, "mithi-v1-flash", "satvik"),
+                (mithi_v2_flash, "mithi-v2-flash", "ahana"),
+                (mithi_v1_edge, "mithi-v1-edge", "ahana"),
             ):
+                factory, candidate_id, voice = factory
                 adapter = factory(root)
                 argv = adapter.argv_builder("python", Path(root), Path("line.txt"),
-                                            Path("out.wav"), "ahana", "नमस्ते")
+                                            Path("out.wav"), voice, "नमस्ते")
                 self.assertEqual(adapter.candidate_id, candidate_id)
                 self.assertEqual(argv[1], "run.py")
                 self.assertIn("--lang", argv)
                 self.assertIn("hi", argv)
                 self.assertIn("--voice", argv)
-                self.assertIn("ahana", argv)
+                self.assertIn(voice, argv)
 
     def test_maya_exposes_verified_native_voice_roster(self):
         from audiomason.tts import maya2_native
