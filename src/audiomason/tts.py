@@ -72,6 +72,15 @@ def _inspect_output(candidate: str, voice: str, output_path: str | Path) -> TTSR
                 raise RuntimeError("TTS output has invalid WAV encoding or audio dimensions")
             if width != 2:
                 raise RuntimeError("TTS output must be uncompressed 16-bit PCM WAV")
+            expected_bytes = frames * channels * width
+            actual_bytes = 0
+            while actual_bytes < expected_bytes:
+                chunk = wav.readframes(min(65536, frames - actual_bytes // (channels * width)))
+                if not chunk:
+                    break
+                actual_bytes += len(chunk)
+            if actual_bytes != expected_bytes:
+                raise RuntimeError("TTS output WAV is truncated or has an incomplete PCM frame payload")
             needs_normalization = rate != 24000 or channels != 1
         if needs_normalization:
             try:
