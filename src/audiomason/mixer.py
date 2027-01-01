@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import array
+import math
 import wave
 from dataclasses import dataclass
 from pathlib import Path
@@ -18,10 +19,16 @@ class AudioClip:
     track: str = "voice"
 
     def __post_init__(self) -> None:
-        if self.start_ms < 0 or self.gain < 0:
-            raise ValueError("start_ms and gain must be non-negative")
+        if not isinstance(self.start_ms, int) or self.start_ms < 0:
+            raise ValueError("start_ms must be a non-negative integer")
+        if not math.isfinite(self.gain) or self.gain < 0:
+            raise ValueError("gain must be finite and non-negative")
+        if not isinstance(self.fade_in_ms, int) or not isinstance(self.fade_out_ms, int):
+            raise ValueError("fade durations must be non-negative integers")
         if self.fade_in_ms < 0 or self.fade_out_ms < 0:
             raise ValueError("fade durations must be non-negative")
+        if not isinstance(self.track, str) or not self.track.strip():
+            raise ValueError("track must be a non-empty string")
 
 
 def _read_mono_pcm16(path: str | Path) -> tuple[int, list[int]]:
@@ -29,6 +36,8 @@ def _read_mono_pcm16(path: str | Path) -> tuple[int, list[int]]:
         if wav.getsampwidth() != 2 or wav.getnchannels() not in (1, 2):
             raise ValueError("Only 16-bit mono/stereo PCM WAV is supported")
         rate, channels = wav.getframerate(), wav.getnchannels()
+        if rate <= 0:
+            raise ValueError("WAV sample rate must be positive")
         data = array.array("h")
         data.frombytes(wav.readframes(wav.getnframes()))
         if channels == 2:
@@ -40,12 +49,14 @@ def mix_timeline(clips: Iterable[AudioClip], output_path: str | Path, *,
                  duration_ms: int | None = None, sample_rate: int | None = None,
                  peak_limit: float = 0.96, bgm_duck_gain: float = 0.38) -> Path:
     items = list(clips)
-    if not 0.0 <= bgm_duck_gain <= 1.0:
-        raise ValueError("bgm_duck_gain must be between 0 and 1")
-    if not 0.0 < peak_limit <= 1.0:
-        raise ValueError("peak_limit must be greater than 0 and at most 1")
-    if sample_rate is not None and sample_rate <= 0:
-        raise ValueError("sample_rate must be positive")
+    if not math.isfinite(bgm_duck_gain) or not 0.0 <= bgm_duck_gain <= 1.0:
+        raise ValueError("bgm_duck_gain must be finite and between 0 and 1")
+    if not math.isfinite(peak_limit) or not 0.0 < peak_limit <= 1.0:
+        raise ValueError("peak_limit must be finite, greater than 0 and at most 1")
+    if sample_rate is not None and (not isinstance(sample_rate, int) or sample_rate <= 0):
+        raise ValueError("sample_rate must be a positive integer")
+    if duration_ms is not None and (not isinstance(duration_ms, int) or duration_ms <= 0):
+        raise ValueError("duration_ms must be a positive integer")
     if not items:
         raise ValueError("At least one audio clip is required")
     decoded = []
