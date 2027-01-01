@@ -3,7 +3,7 @@ import unittest
 import wave
 from pathlib import Path
 
-from audiomason.contracts import SpeechLineRequest
+from audiomason.contracts import Expression, NonSpeechEvent, SpeechLineRequest
 from audiomason.tts import (
     CANDIDATE_CAPABILITIES, CommandTTSAdapter, _inspect_output,
     laghu_tts, mithi_tiny, mithi_v1_flash, mithi_v2_flash, mithi_v1_edge,
@@ -164,15 +164,12 @@ class TTSAdapterContractTests(unittest.TestCase):
             adapter = mithi_tiny(root)
             request = SpeechLineRequest(
                 "line-expression", "यहाँ कोई है।", "narrator-male",
-                expression=__import__("audiomason.contracts", fromlist=["Expression"]).Expression(
-                    whisper=True
-                ),
+                expression=Expression(whisper=True),
             )
             with self.assertRaisesRegex(NotImplementedError, "expression controls"):
                 adapter.synthesize(request, "satvik", Path(root) / "out.wav")
 
     def test_tts_candidate_rejects_non_speech_events(self):
-        from audiomason.contracts import NonSpeechEvent
         with tempfile.TemporaryDirectory() as root:
             adapter = mithi_tiny(root)
             request = SpeechLineRequest(
