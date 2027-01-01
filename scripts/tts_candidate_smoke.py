@@ -4,8 +4,9 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
+from audiomason.contracts import SpeechLineRequest
 from audiomason.tts import (
-    IndicTinyTTSAdapter, SpeechLineRequest, laghu_tts, maya2_native,
+    IndicTinyTTSAdapter, laghu_tts, maya2_native,
     mithi_tiny, tiny_voca_indic,
 )
 
