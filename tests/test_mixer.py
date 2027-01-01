@@ -60,6 +60,24 @@ class MixerTests(unittest.TestCase):
                 mix_timeline([AudioClip(root / "a.wav"), AudioClip(root / "b.wav")],
                              root / "out.wav", sample_rate=44100)
 
+    def test_rejects_invalid_peak_limit(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            make_tone(root / "voice.wav", 1000)
+            for peak_limit in (0, -0.1, 1.01):
+                with self.subTest(peak_limit=peak_limit):
+                    with self.assertRaises(ValueError):
+                        mix_timeline([AudioClip(root / "voice.wav")],
+                                     root / "out.wav", peak_limit=peak_limit)
+
+    def test_rejects_non_positive_target_sample_rate(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            make_tone(root / "voice.wav", 1000)
+            with self.assertRaises(ValueError):
+                mix_timeline([AudioClip(root / "voice.wav")],
+                             root / "out.wav", sample_rate=0)
+
     def test_requires_at_least_one_clip(self):
         with tempfile.TemporaryDirectory() as tmp:
             with self.assertRaises(ValueError):
