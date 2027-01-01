@@ -1,7 +1,7 @@
 import unittest
 
 from audiomason.contracts import (
-    ALL_VOICES, CHARACTER_VOICES, NARRATOR_VOICES, Expression,
+    ALL_VOICES, CHARACTER_VOICES, NARRATOR_VOICES, Expression, PRONUNCIATION_TEST_SET,
     NonSpeechEvent, Pause, SpeechLineRequest, VoiceRole,
 )
 
@@ -43,6 +43,21 @@ class VoiceRosterTests(unittest.TestCase):
             non_speech_events=(NonSpeechEvent.COUGH, NonSpeechEvent.WHISTLE),
         )
         self.assertEqual(len(line.non_speech_events), 2)
+
+
+    def test_pronunciation_challenge_set_contains_required_distinctions(self):
+        required = (
+            "द", "ध", "ढ", "स", "श", "ज्ञ", "क्ष", "अं",
+            "क़", "ख़", "ग़", "फ़", "ज़",
+            "ज़िंदगी", "क़रीब", "फ़रिश्ता", "छत", "खिड़की", "पढ़ाई",
+        )
+        for token in required:
+            self.assertIn(token, PRONUNCIATION_TEST_SET)
+
+    def test_fast_delivery_does_not_force_elongation(self):
+        expression = Expression(speed=1.8, elongated_spans=())
+        self.assertEqual(expression.speed, 1.8)
+        self.assertEqual(expression.elongated_spans, ())
 
     def test_rejects_out_of_range_controls(self):
         with self.assertRaises(ValueError):
