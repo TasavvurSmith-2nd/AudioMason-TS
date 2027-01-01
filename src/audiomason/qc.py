@@ -29,6 +29,12 @@ def inspect_wav(
     max_silence_ratio: float = 0.98,
 ) -> AudioQCReport:
     """Inspect PCM WAV technical integrity; this does not assess speech quality."""
+    if min_sample_rate <= 0:
+        raise ValueError("min_sample_rate must be positive")
+    if not 0.0 <= max_clipping_ratio <= 1.0:
+        raise ValueError("max_clipping_ratio must be between 0 and 1")
+    if not 0.0 <= max_silence_ratio <= 1.0:
+        raise ValueError("max_silence_ratio must be between 0 and 1")
     with wave.open(str(path), "rb") as wav:
         channels = wav.getnchannels()
         width = wav.getsampwidth()
