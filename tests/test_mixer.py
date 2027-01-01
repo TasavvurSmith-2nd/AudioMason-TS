@@ -28,6 +28,29 @@ class MixerTests(unittest.TestCase):
                 self.assertEqual(wav.getnframes(), 36000)
                 self.assertEqual(wav.getframerate(), 24000)
 
+    def test_voice_priority_ducks_bgm_during_dialogue(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            make_tone(root / "voice.wav", 10000, count=2400)
+            make_tone(root / "bgm.wav", 10000, count=2400)
+            out = mix_timeline([
+                AudioClip(root / "voice.wav", track="voice"),
+                AudioClip(root / "bgm.wav", track="bgm"),
+            ], root / "ducked.wav", bgm_duck_gain=0.2)
+            with wave.open(str(out), "rb") as wav:
+                import array
+                pcm = array.array("h")
+                pcm.frombytes(wav.readframes(wav.getnframes()))
+                self.assertLess(max(pcm), 15000)
+
+    def test_rejects_invalid_duck_gain(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            make_tone(root / "voice.wav", 1000)
+            with self.assertRaises(ValueError):
+                mix_timeline([AudioClip(root / "voice.wav")], root / "out.wav",
+                             bgm_duck_gain=1.5)
+
     def test_rejects_incompatible_sample_rates(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
