@@ -33,13 +33,22 @@ class AudioClip:
 
 def _read_mono_pcm16(path: str | Path) -> tuple[int, list[int]]:
     with wave.open(str(path), "rb") as wav:
+        if wav.getcomptype() != "NONE":
+            raise ValueError("Only uncompressed PCM WAV is supported")
         if wav.getsampwidth() != 2 or wav.getnchannels() not in (1, 2):
             raise ValueError("Only 16-bit mono/stereo PCM WAV is supported")
         rate, channels = wav.getframerate(), wav.getnchannels()
+        frames = wav.getnframes()
         if rate <= 0:
             raise ValueError("WAV sample rate must be positive")
+        if frames <= 0:
+            raise ValueError("WAV audio must contain at least one frame")
+        raw = wav.readframes(frames)
+        expected_bytes = frames * channels * 2
+        if len(raw) != expected_bytes:
+            raise ValueError("WAV payload is truncated or does not match its declared frame count")
         data = array.array("h")
-        data.frombytes(wav.readframes(wav.getnframes()))
+        data.frombytes(raw)
         if channels == 2:
             data = array.array("h", ((data[i] + data[i + 1]) // 2 for i in range(0, len(data), 2)))
         return rate, list(data)
