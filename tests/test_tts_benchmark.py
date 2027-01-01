@@ -18,6 +18,19 @@ class TTSBenchmarkTests(unittest.TestCase):
             ),
         )
 
+    def test_moss_reference_benchmark_cli_is_available(self):
+        root = Path(__file__).resolve().parents[1]
+        result = subprocess.run(
+            [sys.executable, str(root / "scripts" / "moss_tts_reference_benchmark.py"), "--help"],
+            cwd=root,
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        self.assertIn("--reference-audio", result.stdout)
+        self.assertIn("delay-v1.5", result.stdout)
+        self.assertIn("local-v1.5", result.stdout)
+
     def test_benchmark_preserves_required_nukta_and_loanword_examples(self):
         cases = dict(CASES)
         self.assertEqual(cases["nukta-contrast"], "क़ ख़ ग़ फ़ ज़।")
