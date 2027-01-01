@@ -81,6 +81,24 @@ class TTSAdapterContractTests(unittest.TestCase):
             self.assertEqual(result.sample_rate, 24000)
             self.assertAlmostEqual(result.duration_seconds, 0.1)
 
+    def test_output_validator_rejects_32_bit_pcm_until_mixer_supports_it(self):
+        with tempfile.TemporaryDirectory() as root:
+            path = Path(root) / "voice-32bit.wav"
+            with wave.open(str(path), "wb") as wav:
+                wav.setnchannels(1)
+                wav.setsampwidth(4)
+                wav.setframerate(24000)
+                wav.writeframes(bytes(400))
+            with self.assertRaisesRegex(RuntimeError, "16-bit PCM"):
+                _inspect_output("test", "female", path)
+
+    def test_output_validator_rejects_truncated_wav(self):
+        with tempfile.TemporaryDirectory() as root:
+            path = Path(root) / "truncated.wav"
+            path.write_bytes(b"RIFF")
+            with self.assertRaises(RuntimeError):
+                _inspect_output("test", "female", path)
+
     def test_request_text_is_devanagari_and_preserved(self):
         request = SpeechLineRequest("line-1", "क़रीब एक फ़रिश्ता खड़ा था।", "narrator-male")
         self.assertEqual(request.text, "क़रीब एक फ़रिश्ता खड़ा था।")
