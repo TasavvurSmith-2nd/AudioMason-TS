@@ -259,8 +259,7 @@ class Maya2NativeTTSAdapter:
         if voice.casefold() not in {item.casefold() for item in self.VOICES}:
             raise ValueError(f"Unsupported Maya 2 Native voice: {voice}")
         selected = next(item for item in self.VOICES if item.casefold() == voice.casefold())
-        output = Path(output_path).expanduser().resolve()
-        output.parent.mkdir(parents=True, exist_ok=True)
+        output = _fresh_output_path(output_path)
         model = self._load()
         audio = model.generate(request.text, lang="hi", voice=selected, normalize=True)
         try:
@@ -354,8 +353,7 @@ class IndicVoiceTTSAdapter:
             import numpy as np
         except ImportError as exc:
             raise RuntimeError("IndicVoice adapter requires NumPy") from exc
-        output = Path(output_path).expanduser().resolve()
-        output.parent.mkdir(parents=True, exist_ok=True)
+        output = _fresh_output_path(output_path)
         chunks = [
             np.asarray(audio, dtype=np.float32).reshape(-1)
             for _graphemes, _phonemes, audio in self._load()(request.text, voice=voice)
@@ -443,8 +441,7 @@ class MossTTSReferenceAdapter:
         reference = Path(reference_audio).expanduser().resolve()
         if not reference.is_file():
             raise FileNotFoundError(f"Reference voice audio not found: {reference}")
-        output = Path(output_path).expanduser().resolve()
-        output.parent.mkdir(parents=True, exist_ok=True)
+        output = _fresh_output_path(output_path)
         processor, model = self._load()
         conversation = [[processor.build_user_message(
             text=request.text,
