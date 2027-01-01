@@ -38,8 +38,10 @@ def _read_mono_pcm16(path: str | Path) -> tuple[int, list[int]]:
 
 def mix_timeline(clips: Iterable[AudioClip], output_path: str | Path, *,
                  duration_ms: int | None = None, sample_rate: int | None = None,
-                 peak_limit: float = 0.96) -> Path:
+                 peak_limit: float = 0.96, bgm_duck_gain: float = 0.38) -> Path:
     items = list(clips)
+    if not 0.0 <= bgm_duck_gain <= 1.0:
+        raise ValueError("bgm_duck_gain must be between 0 and 1")
     if not items:
         raise ValueError("At least one audio clip is required")
     decoded = []
@@ -60,6 +62,11 @@ def mix_timeline(clips: Iterable[AudioClip], output_path: str | Path, *,
     if total_ms <= 0:
         raise ValueError("duration_ms must be positive")
     mix = [0.0] * int(total_ms * target_rate / 1000)
+    voice_ranges = [
+        (start, start + len(samples))
+        for clip, samples, start, _rate in decoded
+        if clip.track == "voice"
+    ]
     for clip, samples, start, rate in decoded:
         for i, sample in enumerate(samples):
             pos = start + i
@@ -71,7 +78,8 @@ def mix_timeline(clips: Iterable[AudioClip], output_path: str | Path, *,
             remaining = len(samples) - i
             if clip.fade_out_ms:
                 env = min(env, remaining / max(1, int(clip.fade_out_ms * rate / 1000)))
-            mix[pos] += sample * clip.gain * env
+            duck = bgm_duck_gain if clip.track == "bgm" and any(a <= pos < b for a, b in voice_ranges) else 1.0
+            mix[pos] += sample * clip.gain * env * duck
     peak = max((abs(x) for x in mix), default=0.0)
     scale = min(1.0, peak_limit * 32767 / peak) if peak else 1.0
     pcm = array.array("h", (max(-32768, min(32767, int(x * scale))) for x in mix))
