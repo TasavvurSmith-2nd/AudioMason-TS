@@ -27,6 +27,22 @@ class HandoffAdapterTests(unittest.TestCase):
         path.write_text(json.dumps(data), encoding="utf-8")
         return path
 
+    def test_rejects_non_object_manifest_root(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "manifest.json"
+            path.write_text("[]", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "root must be a JSON object"):
+                clips_from_handoffs(sfx_manifest=path)
+
+    def test_rejects_malformed_or_non_utf8_manifest(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "manifest.json"
+            for payload in ("{broken", b"\\xff"):
+                with self.subTest(payload=payload):
+                    path.write_bytes(payload if isinstance(payload, bytes) else payload.encode("utf-8"))
+                    with self.assertRaisesRegex(ValueError, "valid UTF-8 JSON"):
+                        clips_from_handoffs(sfx_manifest=path)
+
     def test_loads_sfx_and_bgm_as_separate_tracks(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
