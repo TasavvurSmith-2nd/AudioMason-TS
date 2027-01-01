@@ -327,3 +327,33 @@ Every adapter accepts a `SpeechLineRequest`, an explicit candidate-native voice 
 The adapters intentionally expose only voices the candidate documents. A candidate with one or two native voices is **not** represented as six distinct voices. Mapping the six project speaker slots onto these candidates is a separate listening-test decision; duplicated male/female identities must be recorded as such, not disguised as separate characters. Maya 2's runtime has substantial hardware requirements (Linux, CUDA 12.8, NVIDIA GPU; 12 GB+ VRAM recommended) and must be tested on compatible hardware. Tiny Voca's CLI uses the language code as its voice selector; its one Hindi voice is female. Mithi and Laghu CLI arguments follow their current upstream quick-start examples.
 
 The first tests validate adapter contracts, candidate voice counts, Devanagari text preservation and WAV output validation without downloading model weights. They do not claim that model inference, pronunciation quality or the six-identity roster has passed. The next test stage must render the same pronunciation script through each installed candidate and listen to the WAV outputs. All five candidates remain comparison candidates until that test is complete.
+
+
+### Render a real candidate voice sample
+
+The optional smoke-test runner produces one WAV without applying any voice effects:
+
+```bash
+PYTHONPATH=src python scripts/tts_candidate_smoke.py \
+  --candidate indic-tiny-tts-hindi --voice female \
+  --text "क़रीब एक फ़रिश्ता खड़ा था।" --output samples/indic-female.wav
+
+PYTHONPATH=src python scripts/tts_candidate_smoke.py \
+  --candidate laghu-tts-7m-hindi --model-dir ./laghu-tts-7m-hindi \
+  --voice male --text-file ./pronunciation.txt --output samples/laghu-male.wav
+
+PYTHONPATH=src python scripts/tts_candidate_smoke.py \
+  --candidate mithi-tiny --model-dir ./mithi-tiny --voice charvi \
+  --text "क़रीब एक फ़रिश्ता खड़ा था।" --output samples/mithi-charvi.wav
+
+PYTHONPATH=src python scripts/tts_candidate_smoke.py \
+  --candidate tiny-voca-indic-30m --model-dir ./tiny-voca-indic-30m \
+  --voice hi --style neutral --text "क़रीब एक फ़रिश्ता खड़ा था।" \
+  --output samples/tiny-voca-hi.wav
+
+PYTHONPATH=src python scripts/tts_candidate_smoke.py \
+  --candidate maya2-native --voice Ritvik \
+  --text "क़रीब एक फ़रिश्ता खड़ा था।" --output samples/maya-ritvik.wav
+```
+
+Install each candidate's upstream dependencies in its own isolated Python environment. Model weights are intentionally not downloaded by core CI. The runner reports the actual output WAV's sample rate, channels and duration, and does not silently convert or post-process the speech.
