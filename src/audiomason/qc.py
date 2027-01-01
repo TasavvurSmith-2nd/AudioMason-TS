@@ -46,6 +46,9 @@ def inspect_wav(
     if channels < 1 or sample_rate <= 0:
         raise ValueError("invalid WAV channel count or sample rate")
     frame_width = width * channels
+    expected_bytes = frames * frame_width
+    if len(raw) != expected_bytes:
+        raise ValueError("WAV payload is truncated or does not match its declared frame count")
     if len(raw) % frame_width:
         raise ValueError("WAV payload is not aligned to complete frames")
 
