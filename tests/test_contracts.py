@@ -1,6 +1,6 @@
 import unittest
 
-from src.audiomason_ts.contracts import (
+from src.speechmason_ts.contracts import (
     DeliveryIntent, DialogueLine, VoiceSlot, dialogue_sha256,
     MANDATORY_PRONUNCIATION_WORDS, MANDATORY_SOUND_MARKERS,
 )
