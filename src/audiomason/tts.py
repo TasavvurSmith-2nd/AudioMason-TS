@@ -90,6 +90,12 @@ class CommandTTSAdapter:
         self.candidate_id = candidate_id
         self.model_dir = Path(model_dir).expanduser().resolve()
         self._voices = voices
+        if type(timeout_seconds) is not int or timeout_seconds <= 0:
+            raise ValueError("timeout_seconds must be a positive integer")
+        if not isinstance(candidate_id, str) or not candidate_id.strip():
+            raise ValueError("candidate_id is required")
+        if not isinstance(python, str) or not python.strip():
+            raise ValueError("python executable is required")
         self.argv_builder = argv_builder
         self.python = python
         self.timeout_seconds = timeout_seconds
@@ -148,6 +154,8 @@ class IndicTinyTTSAdapter:
 
 def mithi_tiny(model_dir: str | Path, *, threads: int = 2) -> CommandTTSAdapter:
     """Mithi Tiny's documented local CLI adapter."""
+    if type(threads) is not int or threads <= 0:
+        raise ValueError("threads must be a positive integer")
     return CommandTTSAdapter(
         "mithi-tiny", model_dir, ("satvik", "charvi"),
         lambda py, root, text_file, out, voice, text: [
@@ -191,6 +199,8 @@ class Maya2NativeTTSAdapter:
     )
 
     def __init__(self, model_id: str = "maya-research/maya2-native", max_seats: int = 1) -> None:
+        if type(max_seats) is not int or max_seats <= 0:
+            raise ValueError("max_seats must be a positive integer")
         self.model_id = model_id
         self.max_seats = max_seats
         self._model = None
@@ -337,6 +347,14 @@ class MossTTSReferenceAdapter:
         device: str = "cuda",
         max_new_tokens: int = 4096,
     ) -> None:
+        if not isinstance(model_id, str) or not model_id.strip():
+            raise ValueError("model_id is required")
+        if not isinstance(candidate_id, str) or not candidate_id.strip():
+            raise ValueError("candidate_id is required")
+        if not isinstance(device, str) or not device.strip():
+            raise ValueError("device is required")
+        if type(max_new_tokens) is not int or max_new_tokens <= 0:
+            raise ValueError("max_new_tokens must be a positive integer")
         self.model_id = model_id
         self.candidate_id = candidate_id
         self.device = device
