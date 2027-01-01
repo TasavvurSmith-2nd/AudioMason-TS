@@ -102,7 +102,7 @@ class SpeechLineRequest:
         if self.voice_id not in {voice.voice_id for voice in ALL_VOICES}:
             raise ValueError(f"unknown voice_id: {self.voice_id}")
         letters = [char for char in self.text if char.isalpha()]
-        if not letters or any(not ("\\u0900" <= char <= "\\u097F") for char in letters):
+        if not letters or any(not (chr(0x0900) <= char <= chr(0x097F)) for char in letters):
             raise ValueError("Phase 1 alphabetic text must use Devanagari")
 
     @property
