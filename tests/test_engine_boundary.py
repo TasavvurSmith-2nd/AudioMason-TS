@@ -1,8 +1,8 @@
 import unittest
 from pathlib import Path
 
-from src.audiomason_ts.contracts import VoiceSlot
-from src.audiomason_ts.engine import (
+from src.speechmason_ts.contracts import VoiceSlot
+from src.speechmason_ts.engine import (
     SpeechCapabilities, SpeechArtifact, unsupported_controls,
 )
 
