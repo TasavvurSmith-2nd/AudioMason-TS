@@ -23,7 +23,7 @@ class TTSBenchmarkTests(unittest.TestCase):
         self.assertEqual(cases["nukta-contrast"], "क़ ख़ ग़ फ़ ज़।")
         self.assertEqual(cases["loanwords"], "ज़िंदगी क़रीब फ़रिश्ता।")
 
-    def test_benchmark_cli_exposes_all_five_voice_only_candidates(self):
+    def test_benchmark_cli_exposes_all_nine_voice_only_candidates(self):
         root = Path(__file__).resolve().parents[1]
         result = subprocess.run(
             [sys.executable, str(root / "scripts" / "tts_pronunciation_benchmark.py"), "--help"],
@@ -38,6 +38,10 @@ class TTSBenchmarkTests(unittest.TestCase):
             "mithi-tiny",
             "tiny-voca-indic-30m",
             "maya2-native",
+            "mithi-v1-flash",
+            "mithi-v2-flash",
+            "mithi-v1-edge",
+            "indicvoice-82m",
         ):
             self.assertIn(candidate, result.stdout)
 
