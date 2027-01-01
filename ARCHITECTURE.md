@@ -1,4 +1,4 @@
-# AudioMason-TS — Locked Phase 1 Architecture
+# SpeechMason-TS — Locked Phase 1 Architecture
 
 ## Status and governing rules
 
@@ -14,12 +14,12 @@ No implementation, test suite, CI workflow, or production voice output is assume
 
 ## Purpose and ownership
 
-AudioMason-TS generates and manages dialogue voiceover, validates speech quality, mixes approved dialogue with SFX and instrumental BGM, and exports the final audio master with timing and provenance manifests.
+SpeechMason-TS generates and manages dialogue voiceover, validates speech quality, mixes approved dialogue with SFX and instrumental BGM, and exports the final audio master with timing and provenance manifests.
 
 It does not own story decisions, rewrite dialogue, create unapproved dialogue or vocalizations, generate SFX, or compose BGM.
 
 - HyperAutomation-TS / Director owns story intent, approved dialogue, speaker assignment, scene/event approvals, and the authoritative timeline.
-- AudioMason owns voiceover generation, speech QC, final mix, dialogue-aware music ducking, master QC, and export.
+- SpeechMason owns voiceover generation, speech QC, final mix, dialogue-aware music ducking, master QC, and export.
 - SfxMason owns SFX/Foley/ambience generation and its stems.
 - BgmMason owns instrumental-only music generation and its stems.
 
@@ -148,7 +148,7 @@ Master QC -> export -> manifest -> downstream handoff
 
 Natural, intelligible Hindi speech with the required pronunciation and expressive range is a real engineering requirement, not something a procedural tone/formant demo can satisfy. The speech engine remains a replaceable boundary while original approaches are researched and measured. Candidate backends are not integrated by this architecture document.
 
-AudioMason must own its voice-asset acquisition path: generate voice assets through an independently implemented and approved AI generation route and/or acquire assets from approved external sources where applicable. Each route needs explicit rights, provenance, reproducibility, and cleanup rules. Do not put audio assets or model weights in StorageMason-TS. Use temporary bounded caching and clean temporary files after packaging or failure.
+SpeechMason must own its voice-asset acquisition path: generate voice assets through an independently implemented and approved AI generation route and/or acquire assets from approved external sources where applicable. Each route needs explicit rights, provenance, reproducibility, and cleanup rules. Do not put audio assets or model weights in StorageMason-TS. Use temporary bounded caching and clean temporary files after packaging or failure.
 
 Do not select a speech backend or promise quality until the user has reviewed material tradeoffs and the route has demonstrated real Hindi output on the mandatory test suite.
 
@@ -158,7 +158,7 @@ Each dialogue line carries request ID, scene/line ID, exact source text, Hindi l
 
 A generated speech result records actual output metadata, measured duration, engine/build identifier, configuration hash, source-text hash, pronunciation-suite result, QC state, and human review state. Unknown timing stays unknown; word alignment is never fabricated.
 
-The final package includes approved dialogue stems, approved SFX/BGM inputs, mix/master, timing evidence, ducking/mix settings, asset provenance, warnings, and QC manifest. SFX and BGM remain instrumental/effect stems; dialogue ownership stays with AudioMason.
+The final package includes approved dialogue stems, approved SFX/BGM inputs, mix/master, timing evidence, ducking/mix settings, asset provenance, warnings, and QC manifest. SFX and BGM remain instrumental/effect stems; dialogue ownership stays with SpeechMason.
 
 ## Build order
 
