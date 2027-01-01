@@ -159,6 +159,29 @@ class TTSAdapterContractTests(unittest.TestCase):
             with self.subTest(tokens=tokens), self.assertRaises(ValueError):
                 MossTTSReferenceAdapter("model", "candidate", max_new_tokens=tokens)
 
+    def test_candidate_rejects_unsupported_expression_instead_of_ignoring_it(self):
+        with tempfile.TemporaryDirectory() as root:
+            adapter = mithi_tiny(root)
+            request = SpeechLineRequest(
+                "line-expression", "यहाँ कोई है।", "narrator-male",
+                expression=__import__("audiomason.contracts", fromlist=["Expression"]).Expression(
+                    whisper=True
+                ),
+            )
+            with self.assertRaisesRegex(NotImplementedError, "expression controls"):
+                adapter.synthesize(request, "satvik", Path(root) / "out.wav")
+
+    def test_tts_candidate_rejects_non_speech_events(self):
+        from audiomason.contracts import NonSpeechEvent
+        with tempfile.TemporaryDirectory() as root:
+            adapter = mithi_tiny(root)
+            request = SpeechLineRequest(
+                "line-cough", "यहाँ कोई है।", "narrator-male",
+                non_speech_events=(NonSpeechEvent.COUGH,),
+            )
+            with self.assertRaisesRegex(NotImplementedError, "Non-speech"):
+                adapter.synthesize(request, "satvik", Path(root) / "out.wav")
+
     def test_request_text_is_devanagari_and_preserved(self):
         request = SpeechLineRequest("line-1", "क़रीब एक फ़रिश्ता खड़ा था।", "narrator-male")
         self.assertEqual(request.text, "क़रीब एक फ़रिश्ता खड़ा था।")
