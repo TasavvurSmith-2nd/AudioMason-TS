@@ -41,13 +41,13 @@ def _inspect_output(candidate: str, voice: str, output_path: str | Path) -> TTSR
         raise RuntimeError(f"{candidate} did not create a WAV file: {path}")
     try:
         with wave.open(str(path), "rb") as wav:
-            if wav.getcomptype() != "NONE" or wav.getsampwidth() not in (2, 4):
-                raise RuntimeError("TTS output must be uncompressed 16-bit or 32-bit PCM WAV")
+            if wav.getcomptype() != "NONE" or wav.getsampwidth() != 2:
+                raise RuntimeError("TTS output must be uncompressed 16-bit PCM WAV (AudioMason mixer contract)")
             rate, channels, frames = wav.getframerate(), wav.getnchannels(), wav.getnframes()
             if rate <= 0 or channels not in (1, 2) or frames <= 0:
                 raise RuntimeError("TTS output has invalid audio dimensions")
             return TTSResult(candidate, voice, path, rate, channels, frames / rate)
-    except wave.Error as exc:
+    except (wave.Error, EOFError, OSError) as exc:
         raise RuntimeError(f"{candidate} output is not a readable WAV file") from exc
 
 
