@@ -387,3 +387,44 @@ PYTHONPATH=src python scripts/tts_pronunciation_benchmark.py \
 ```
 
 Repeat for Laghu, Tiny Voca and Maya 2 on compatible hardware. The generated manifest records the exact test text, voice ID, WAV format and duration; it intentionally does not score pronunciation automatically because that requires a trusted Hindi reference transcript/ASR or human listening review.
+
+
+## Expanded Hindi voice comparison pool (2027-01-01)
+
+This section extends the original five-candidate table above. The current comparison pool now contains **nine model/release adapters and 52 model-specific voice choices**. Repeated voice names across model versions are intentionally counted as separate candidate outputs because their acoustic models differ. This is an evaluation pool, not a final roster.
+
+### Newly added adapters
+
+| Candidate | Model ID | Hindi voices exposed | Runtime / notes |
+|---|---|---:|---|
+| Mithi v1 Flash | `Oomni/mithi-v1-flash` | 2 (Satvik, Charvi) | Local `run.py` CLI; CPU-capable. |
+| Mithi v2 Flash | `Oomni/mithi-v2-flash` | 10 (5 male, 5 female) | Local `run.py` CLI; 99.1M parameters; CPU-capable. |
+| Mithi v1 Edge | `Oomni/mithi-v1-edge` | 10 (5 male, 5 female) | Local `run.py` CLI; 47.6M parameters; int8/int4 weights; designed for phones and small devices. |
+| IndicVoice 82M | `Bindkushal/IndicVoice-82M` | 3 style voices (`af_heart`, `af_bella`, `am_adam`) | Python `IndicPipeline`; 82M parameters; Hindi/Devanagari support. |
+
+The Mithi Flash/Edge voices are the model's own documented IDs. The adapters do not fabricate additional voices or treat a style prompt as a separate speaker. IndicVoice's three voice tensors are style choices and still need listening review for gender perception, identity stability and Hindi pronunciation.
+
+### Candidate count and selection policy
+
+- Existing five adapters: Indic Tiny Hindi, Laghu 7M Hindi, Maya 2 Native, Tiny Voca Indic 30M and Mithi Tiny.
+- Added four release/model adapters: Mithi v1 Flash, Mithi v2 Flash, Mithi v1 Edge and IndicVoice 82M.
+- Total: **9 adapters / 52 model-specific voice choices**.
+- Keep all candidates available for evaluation; do not force the final six-voice roster at implementation time.
+- During listening evaluation, compare voice naturalness, Hindi phoneme/nukta accuracy, character separation, consistency across lines, speed, memory/runtime and output stability. Retain the strongest distinct voices; remove weak or duplicate-sounding choices after review.
+- The two narrator slots can be assigned only after the same voice has passed long-form consistency and pronunciation tests.
+
+### Candidate filtering
+
+Only permissively usable candidates with a sufficiently clear model/repository license are being added to the implementation pool. Models with custom/gated terms or unclear upstream rights are skipped rather than bundled. In particular, Indic-Speak is not added because its model card identifies a separate Indic Open Model License and gated access conditions; it also depends on upstream model/component terms that would need separate acceptance and review. This is an intentional exclusion, not a quality judgment.
+
+Permissive model licenses do not prove output quality. Preserve each model's own LICENSE/NOTICE and dependency notices in its isolated runtime; no third-party model weights are committed to this repository.
+
+### New runtime setup
+
+- **Mithi v1 Flash:** download `Oomni/mithi-v1-flash`; install the model card's Python dependencies; run through `mithi_v1_flash(model_dir)`.
+- **Mithi v2 Flash:** download `Oomni/mithi-v2-flash`; install the model card's Python dependencies; run through `mithi_v2_flash(model_dir)`. It documents ten native voices and CPU inference.
+- **Mithi v1 Edge:** download `Oomni/mithi-v1-edge`; install the model card's Python dependencies; run through `mithi_v1_edge(model_dir)`. Its compressed weights are the most promising phone/small-device candidate in this expanded set.
+- **IndicVoice 82M:** install the upstream `indic-g2p` and `indic-voice` packages, then use `IndicVoiceTTSAdapter()`. The default model ID is `Bindkushal/IndicVoice-82M`.
+
+The smoke and pronunciation benchmark scripts now expose these candidates. Core CI validates adapters and command contracts only; it does not download weights or claim inference quality. Actual WAV generation and listening remain the next verification gate.
+
