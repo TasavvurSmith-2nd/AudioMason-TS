@@ -1,5 +1,7 @@
 """Locked Phase 1 voice roster and model-neutral speech controls."""
+from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field
 from enum import StrEnum
 
@@ -18,10 +20,16 @@ class VoiceProfile:
     active: bool = True
 
     def __post_init__(self) -> None:
+        if not isinstance(self.voice_id, str) or not self.voice_id.strip():
+            raise ValueError("voice_id is required")
         if self.gender not in {"male", "female"}:
             raise ValueError("gender must be male or female")
+        if not isinstance(self.role, VoiceRole):
+            raise ValueError("role must be a VoiceRole")
         if self.language != "hi":
             raise ValueError("Phase 1 supports Hindi only")
+        if type(self.active) is not bool:
+            raise ValueError("active must be boolean")
 
 
 CHARACTER_VOICES = (
@@ -52,8 +60,10 @@ class Pause:
     kind: str = "natural"
 
     def __post_init__(self) -> None:
-        if self.at_character < 0 or self.duration_ms < 0:
-            raise ValueError("pause position and duration must be non-negative")
+        if type(self.at_character) is not int or self.at_character < 0:
+            raise ValueError("pause position must be a non-negative integer")
+        if type(self.duration_ms) is not int or self.duration_ms < 0:
+            raise ValueError("pause duration must be a non-negative integer")
         if self.kind not in {"natural", "short", "long", "suspense", "dramatic"}:
             raise ValueError("unsupported pause kind")
 
@@ -71,16 +81,26 @@ class Expression:
     pauses: tuple[Pause, ...] = field(default_factory=tuple)
 
     def __post_init__(self) -> None:
-        if self.confidence is not None and not 0.0 <= self.confidence <= 1.0:
-            raise ValueError("confidence must be between 0 and 1")
-        if not 0.5 <= self.speed <= 2.0:
-            raise ValueError("speed must be between 0.5x and 2.0x")
-        if not -12.0 <= self.pitch_semitones <= 12.0:
-            raise ValueError("pitch_semitones must be between -12 and 12")
-        if not 0.0 <= self.heavy_voice <= 1.0:
-            raise ValueError("heavy_voice must be between 0 and 1")
-        if not 0.0 <= self.suppressed_voice <= 1.0:
-            raise ValueError("suppressed_voice must be between 0 and 1")
+        if self.confidence is not None and (
+            isinstance(self.confidence, bool) or not isinstance(self.confidence, (int, float))
+            or not math.isfinite(self.confidence) or not 0.0 <= self.confidence <= 1.0
+        ):
+            raise ValueError("confidence must be a finite number between 0 and 1")
+        numeric = {
+            "speed": (self.speed, 0.5, 2.0),
+            "pitch_semitones": (self.pitch_semitones, -12.0, 12.0),
+            "heavy_voice": (self.heavy_voice, 0.0, 1.0),
+            "suppressed_voice": (self.suppressed_voice, 0.0, 1.0),
+        }
+        for name, (value, lower, upper) in numeric.items():
+            if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or not lower <= value <= upper:
+                raise ValueError(f"{name} must be a finite number between {lower} and {upper}")
+        if type(self.whisper) is not bool or type(self.stammer) is not bool:
+            raise ValueError("whisper and stammer must be boolean")
+        if not isinstance(self.elongated_spans, tuple) or any(not isinstance(span, str) or not span for span in self.elongated_spans):
+            raise ValueError("elongated_spans must be a tuple of non-empty strings")
+        if not isinstance(self.pauses, tuple) or any(not isinstance(pause, Pause) for pause in self.pauses):
+            raise ValueError("pauses must be a tuple of Pause values")
 
 
 class NonSpeechEvent(StrEnum):
@@ -97,10 +117,14 @@ class SpeechLineRequest:
     non_speech_events: tuple[NonSpeechEvent, ...] = field(default_factory=tuple)
 
     def __post_init__(self) -> None:
-        if not self.line_id.strip() or not self.text.strip():
+        if not isinstance(self.line_id, str) or not self.line_id.strip() or not isinstance(self.text, str) or not self.text.strip():
             raise ValueError("line_id and Devanagari text are required")
         if self.voice_id not in {voice.voice_id for voice in ALL_VOICES}:
             raise ValueError(f"unknown voice_id: {self.voice_id}")
+        if not isinstance(self.expression, Expression):
+            raise ValueError("expression must be an Expression")
+        if not isinstance(self.non_speech_events, tuple) or any(not isinstance(item, NonSpeechEvent) for item in self.non_speech_events):
+            raise ValueError("non_speech_events must contain NonSpeechEvent values")
         letters = [char for char in self.text if char.isalpha()]
         if not letters or any(not (chr(0x0900) <= char <= chr(0x097F)) for char in letters):
             raise ValueError("Phase 1 alphabetic text must use Devanagari")
