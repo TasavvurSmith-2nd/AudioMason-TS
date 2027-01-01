@@ -300,3 +300,8 @@ Two small candidates have been added for evaluation; neither is selected or inte
 - **Mithi Tiny** — 13.2M parameters, under 10 MB weights, Hindi and ten other languages, two built-in voices, 24 kHz mono, Apache-2.0 according to its model card. It is an attractive low-resource and permissively licensed baseline, but two voices alone do not meet the fixed six-voice requirement. https://huggingface.co/Oomni/mithi-tiny
 
 Candidate evaluation remains gated on the complete Devanagari/nukta pronunciation suite, voice identity stability, narrator separation and demonstrable expression controls. Small model size or a speaking-style label is not evidence that all required effects (whisper, cough, whistle, stammer, pitch, speed, pauses and optional elongation) work.
+
+
+## Specialist handoff adapter status
+
+AudioMason now has a version-1 manifest adapter for SfxMason-TS and BgmMason-TS. It reads their scene-level WAV paths, resolves relative paths against each manifest location, validates the engine/schema/audio format, and creates separate `sfx` and `bgm` mixer tracks. When both are supplied, scene IDs must match. Voice stems remain independent inputs to the same mixer. This is a first local contract adapter; it does not yet prove an end-to-end cross-repository render.
