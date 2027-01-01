@@ -51,6 +51,27 @@ class MixerTests(unittest.TestCase):
                 mix_timeline([AudioClip(root / "voice.wav")], root / "out.wav",
                              bgm_duck_gain=1.5)
 
+    def test_rejects_truncated_pcm_input(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            path = root / "truncated.wav"
+            make_tone(path, 1000)
+            path.write_bytes(path.read_bytes()[:-2])
+            with self.assertRaisesRegex(ValueError, "payload is truncated"):
+                mix_timeline([AudioClip(path)], root / "out.wav")
+
+    def test_rejects_empty_pcm_input(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            path = root / "empty.wav"
+            with wave.open(str(path), "wb") as wav:
+                wav.setnchannels(1)
+                wav.setsampwidth(2)
+                wav.setframerate(24000)
+                wav.writeframes(b"")
+            with self.assertRaisesRegex(ValueError, "at least one frame"):
+                mix_timeline([AudioClip(path)], root / "out.wav")
+
     def test_rejects_incompatible_sample_rates(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
