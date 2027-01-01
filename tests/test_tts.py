@@ -13,7 +13,7 @@ from audiomason.tts import (
 
 
 class TTSAdapterContractTests(unittest.TestCase):
-    def test_all_nine_candidates_are_registered_as_voice_only(self):
+    def test_all_eleven_candidates_are_registered_as_voice_only(self):
         self.assertEqual(set(CANDIDATE_CAPABILITIES), {
             "indic-tiny-tts-hindi", "laghu-tts-7m-hindi", "maya2-native",
             "tiny-voca-indic-30m", "mithi-tiny", "mithi-v1-flash",
