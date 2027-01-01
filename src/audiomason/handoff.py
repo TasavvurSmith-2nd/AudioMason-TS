@@ -17,9 +17,15 @@ def _load_manifest(path: str | Path, expected_engine: str, expected_collection: 
         raise ValueError(f"expected {expected_engine} manifest")
     if not isinstance(data.get(expected_collection), list):
         raise ValueError(f"manifest must contain a {expected_collection} list")
+    for identifier in ("scene_id", "timeline_id"):
+        value = data.get(identifier)
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError(f"manifest {identifier} is required")
     audio = data.get("audio")
     if not isinstance(audio, dict) or audio.get("format") != "wav_pcm_s16le_mono":
         raise ValueError("unsupported or missing handoff audio format")
+    if audio.get("sample_rate") != 24000:
+        raise ValueError("handoff audio sample_rate must be 24000 Hz")
     if not isinstance(audio.get("path"), str) or not audio["path"].strip():
         raise ValueError("manifest audio.path is required")
     audio_path = Path(audio["path"])
@@ -40,14 +46,19 @@ def clips_from_handoffs(
         raise ValueError("handoff gains must be non-negative")
     clips: list[AudioClip] = []
     scene_ids: list[str] = []
+    timeline_ids: list[str] = []
     if sfx_manifest is not None:
         data, audio_path = _load_manifest(sfx_manifest, "SfxMason-TS", "events")
-        scene_ids.append(data.get("scene_id"))
+        scene_ids.append(data["scene_id"])
+        timeline_ids.append(data["timeline_id"])
         clips.append(AudioClip(audio_path, gain=sfx_gain, track="sfx"))
     if bgm_manifest is not None:
         data, audio_path = _load_manifest(bgm_manifest, "BgmMason-TS", "cues")
-        scene_ids.append(data.get("scene_id"))
+        scene_ids.append(data["scene_id"])
+        timeline_ids.append(data["timeline_id"])
         clips.append(AudioClip(audio_path, gain=bgm_gain, track="bgm"))
-    if len(scene_ids) == 2 and (not scene_ids[0] or scene_ids[0] != scene_ids[1]):
+    if len(scene_ids) == 2 and scene_ids[0] != scene_ids[1]:
         raise ValueError("SFX and BGM handoff scene_id values must match")
+    if len(timeline_ids) == 2 and timeline_ids[0] != timeline_ids[1]:
+        raise ValueError("SFX and BGM handoff timeline_id values must match")
     return clips
