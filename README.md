@@ -274,3 +274,14 @@ This section supersedes the earlier multi-language and 12-voice research roster 
 ## Executable prototype status
 
 The Phase 1 branch now includes a PCM WAV timeline mixer with clip offsets, gain, fades, voice-priority BGM ducking and peak limiting. It currently accepts prepared WAV clips; the Hindi TTS backend remains unselected. The six-voice roster and expression fields are control contracts, not proof that a TTS model can realize every effect. Provider selection requires native-speaker pronunciation and expressive-quality evaluation.
+
+
+## Hindi TTS backend evaluation shortlist (not yet integrated)
+
+The following are research candidates only. No model is approved until the same Devanagari pronunciation suite and six-voice role tests pass.
+
+1. **Indic Tiny TTS Hindi** — 22.5M parameters, Devanagari, male/female voices, 24 kHz, CPU/ONNX option. Its published evaluation reports strong intelligibility, but the two built-in voices do not by themselves satisfy the fixed six-identity roster. Evaluate whether stable additional character identities can be obtained without harming pronunciation. License: CC-BY-4.0. https://huggingface.co/sulabhkatiyar/indic-tiny-tts-hindi
+2. **Laghu TTS 7M Hindi** — very small Devanagari model with streaming and voice cloning; useful low-resource candidate. Its own evaluation reports weaker intelligibility than Indic Tiny/Piper on the listed test set, so it must pass our pronunciation tests before consideration. License: CC-BY-4.0. https://huggingface.co/Abhay2310/laghu-tts-7m-hindi
+3. **Maya 2 Native** — 20 built-in voices, Hindi and other Indian languages, streaming and voice cloning; roster breadth makes it interesting. The reference engine documents Linux + CUDA 12.8 and a 9.2 GB loading peak (12 GB+ GPU recommended), so it is not assumed compatible with CPU-only CI or low-resource devices. License review must include upstream component notices. https://huggingface.co/maya-research/maya2-native
+
+Evaluation order: pronunciation accuracy first (including nukta letters and the exact user-specified word set), then voice distinctness/consistency, then controllability for whisper, cough, whistle, stammer, pitch, speed, pauses and optional elongation. Never claim a control is supported unless the adapter can demonstrate it.
