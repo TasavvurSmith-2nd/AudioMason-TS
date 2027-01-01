@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import math
+import wave
 from pathlib import Path
 from typing import Any
 
@@ -32,6 +33,24 @@ def _load_manifest(path: str | Path, expected_engine: str, expected_collection: 
     audio_path = Path(audio["path"])
     if not audio_path.is_absolute():
         audio_path = manifest_path.parent / audio_path
+    if not audio_path.is_file():
+        raise FileNotFoundError(f"handoff audio file does not exist: {audio_path}")
+    try:
+        with wave.open(str(audio_path), "rb") as wav:
+            if (
+                wav.getcomptype() != "NONE"
+                or wav.getnchannels() != 1
+                or wav.getsampwidth() != 2
+                or wav.getframerate() != 24000
+                or wav.getnframes() <= 0
+            ):
+                raise ValueError("handoff WAV must be non-empty 24 kHz mono PCM16")
+            expected_bytes = wav.getnframes() * wav.getnchannels() * wav.getsampwidth()
+            payload = wav.readframes(wav.getnframes())
+            if len(payload) != expected_bytes:
+                raise ValueError("handoff WAV payload is truncated")
+    except (wave.Error, EOFError) as exc:
+        raise ValueError(f"handoff audio is not a valid PCM WAV: {audio_path}") from exc
     return data, audio_path
 
 
