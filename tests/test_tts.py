@@ -143,6 +143,29 @@ class TTSAdapterContractTests(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 _inspect_output("test", "female", path)
 
+    def test_adapter_voice_and_backend_configuration_is_strict(self):
+        with tempfile.TemporaryDirectory() as root:
+            for voices in ((), ("male", "male"), ("male", "" ), ["male"]):
+                with self.subTest(voices=voices), self.assertRaises(ValueError):
+                    CommandTTSAdapter("test", root, voices, lambda *args: [])
+            with self.assertRaisesRegex(ValueError, "voice_clone_ids"):
+                laghu_tts(root, voice_clone_ids="clone-a")
+            with self.assertRaisesRegex(ValueError, "unique"):
+                laghu_tts(root, voice_clone_ids=("clone-a", "clone-a"))
+            with self.assertRaisesRegex(ValueError, "custom"):
+                laghu_tts(root, voice_clone_ids=("male",))
+            with self.assertRaisesRegex(ValueError, "callable"):
+                CommandTTSAdapter("test", root, ("male",), None)
+        from audiomason.tts import IndicTinyTTSAdapter, Maya2NativeTTSAdapter
+        for factory, kwargs in (
+            (IndicTinyTTSAdapter, {"model_id": " "}),
+            (IndicTinyTTSAdapter, {"device": " "}),
+            (Maya2NativeTTSAdapter, {"model_id": " "}),
+            (IndicVoiceTTSAdapter, {"model_id": " "}),
+        ):
+            with self.subTest(factory=factory.__name__, kwargs=kwargs), self.assertRaises(ValueError):
+                factory(**kwargs)
+
     def test_runtime_parameter_validation_rejects_invalid_values(self):
         with tempfile.TemporaryDirectory() as root:
             for timeout in (0, -1, True, 1.5):
