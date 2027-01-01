@@ -25,8 +25,8 @@ def _load_manifest(path: str | Path, expected_engine: str, expected_collection: 
     audio = data.get("audio")
     if not isinstance(audio, dict) or audio.get("format") != "wav_pcm_s16le_mono":
         raise ValueError("unsupported or missing handoff audio format")
-    if audio.get("sample_rate") != 24000:
-        raise ValueError("handoff audio sample_rate must be 24000 Hz")
+    if type(audio.get("sample_rate")) is not int or audio["sample_rate"] != 24000:
+        raise ValueError("handoff audio sample_rate must be integer 24000 Hz")
     if not isinstance(audio.get("path"), str) or not audio["path"].strip():
         raise ValueError("manifest audio.path is required")
     audio_path = Path(audio["path"])
