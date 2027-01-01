@@ -19,11 +19,11 @@ class AudioClip:
     track: str = "voice"
 
     def __post_init__(self) -> None:
-        if not isinstance(self.start_ms, int) or self.start_ms < 0:
+        if type(self.start_ms) is not int or self.start_ms < 0:
             raise ValueError("start_ms must be a non-negative integer")
-        if not math.isfinite(self.gain) or self.gain < 0:
-            raise ValueError("gain must be finite and non-negative")
-        if not isinstance(self.fade_in_ms, int) or not isinstance(self.fade_out_ms, int):
+        if isinstance(self.gain, bool) or not isinstance(self.gain, (int, float)) or not math.isfinite(self.gain) or self.gain < 0:
+            raise ValueError("gain must be a finite non-negative number")
+        if type(self.fade_in_ms) is not int or type(self.fade_out_ms) is not int:
             raise ValueError("fade durations must be non-negative integers")
         if self.fade_in_ms < 0 or self.fade_out_ms < 0:
             raise ValueError("fade durations must be non-negative")
@@ -49,13 +49,13 @@ def mix_timeline(clips: Iterable[AudioClip], output_path: str | Path, *,
                  duration_ms: int | None = None, sample_rate: int | None = None,
                  peak_limit: float = 0.96, bgm_duck_gain: float = 0.38) -> Path:
     items = list(clips)
-    if not math.isfinite(bgm_duck_gain) or not 0.0 <= bgm_duck_gain <= 1.0:
+    if isinstance(bgm_duck_gain, bool) or not isinstance(bgm_duck_gain, (int, float)) or not math.isfinite(bgm_duck_gain) or not 0.0 <= bgm_duck_gain <= 1.0:
         raise ValueError("bgm_duck_gain must be finite and between 0 and 1")
-    if not math.isfinite(peak_limit) or not 0.0 < peak_limit <= 1.0:
+    if isinstance(peak_limit, bool) or not isinstance(peak_limit, (int, float)) or not math.isfinite(peak_limit) or not 0.0 < peak_limit <= 1.0:
         raise ValueError("peak_limit must be finite, greater than 0 and at most 1")
-    if sample_rate is not None and (not isinstance(sample_rate, int) or sample_rate <= 0):
+    if sample_rate is not None and (type(sample_rate) is not int or sample_rate <= 0):
         raise ValueError("sample_rate must be a positive integer")
-    if duration_ms is not None and (not isinstance(duration_ms, int) or duration_ms <= 0):
+    if duration_ms is not None and (type(duration_ms) is not int or duration_ms <= 0):
         raise ValueError("duration_ms must be a positive integer")
     if not items:
         raise ValueError("At least one audio clip is required")
