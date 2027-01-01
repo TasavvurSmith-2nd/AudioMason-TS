@@ -92,8 +92,14 @@ def _inspect_output(candidate: str, voice: str, output_path: str | Path) -> TTSR
                     "install torch and torchaudio for this candidate output"
                 ) from exc
             waveform, source_rate = torchaudio.load(str(path))
-            if waveform.numel() == 0 or source_rate <= 0:
-                raise RuntimeError("TTS candidate returned an empty or invalid waveform")
+            if (
+                waveform.numel() == 0
+                or not isinstance(source_rate, int)
+                or isinstance(source_rate, bool)
+                or source_rate <= 0
+                or not bool(torch.isfinite(waveform).all())
+            ):
+                raise RuntimeError("TTS candidate returned an empty, invalid, or non-finite waveform")
             if waveform.shape[0] > 1:
                 waveform = waveform.mean(dim=0, keepdim=True)
             if source_rate != 24000:
@@ -262,6 +268,8 @@ class Maya2NativeTTSAdapter:
         except ImportError as exc:
             raise RuntimeError("Maya 2 Native adapter requires NumPy") from exc
         pcm = np.asarray(audio, dtype=np.float32).reshape(-1)
+        if pcm.size == 0 or not np.isfinite(pcm).all():
+            raise RuntimeError("Maya 2 Native returned empty or non-finite audio")
         pcm = np.clip(pcm, -1.0, 1.0)
         pcm16 = (pcm * 32767.0).astype("<i2")
         with wave.open(str(output), "wb") as wav:
@@ -354,7 +362,10 @@ class IndicVoiceTTSAdapter:
         ]
         if not chunks:
             raise RuntimeError("IndicVoice returned no speech chunks")
-        pcm = np.clip(np.concatenate(chunks), -1.0, 1.0)
+        pcm = np.concatenate(chunks)
+        if pcm.size == 0 or not np.isfinite(pcm).all():
+            raise RuntimeError("IndicVoice returned empty or non-finite audio")
+        pcm = np.clip(pcm, -1.0, 1.0)
         pcm16 = (pcm * 32767.0).astype("<i2")
         with wave.open(str(output), "wb") as wav:
             wav.setnchannels(1)
@@ -453,6 +464,8 @@ class MossTTSReferenceAdapter:
         if not decoded or not decoded[0].audio_codes_list:
             raise RuntimeError(f"{self.candidate_id} returned no speech audio")
         audio = decoded[0].audio_codes_list[0].detach().cpu().float().unsqueeze(0)
+        if audio.numel() == 0 or not bool(torch.isfinite(audio).all()):
+            raise RuntimeError(f"{self.candidate_id} returned empty or non-finite speech audio")
         sample_rate = int(processor.model_config.sampling_rate)
         torchaudio.save(
             str(output), audio, sample_rate,
