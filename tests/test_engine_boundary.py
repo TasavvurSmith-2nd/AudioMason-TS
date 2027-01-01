@@ -1,0 +1,35 @@
+import unittest
+from pathlib import Path
+
+from src.audiomason_ts.contracts import VoiceSlot
+from src.audiomason_ts.engine import (
+    SpeechCapabilities, SpeechArtifact, unsupported_controls,
+)
+
+
+class SpeechBoundaryTests(unittest.TestCase):
+    def test_capabilities_must_include_hindi_and_exact_text(self):
+        with self.assertRaises(ValueError):
+            SpeechCapabilities("demo", frozenset({"en-US"}),
+                               frozenset({VoiceSlot.CHARACTER_MALE_1}),
+                               frozenset(), True)
+        with self.assertRaises(ValueError):
+            SpeechCapabilities("demo", frozenset({"hi-IN"}),
+                               frozenset({VoiceSlot.CHARACTER_MALE_1}),
+                               frozenset(), False)
+
+    def test_unsupported_delivery_controls_are_reported(self):
+        caps = SpeechCapabilities("demo", frozenset({"hi-IN"}),
+                                  frozenset({VoiceSlot.CHARACTER_MALE_1}),
+                                  frozenset({"whisper"}), True)
+        self.assertEqual(unsupported_controls(frozenset({"whisper", "stammer"}), caps),
+                         frozenset({"stammer"}))
+
+    def test_artifact_requires_digest_and_positive_duration(self):
+        with self.assertRaises(ValueError):
+            SpeechArtifact(Path("voice.wav"), "demo", VoiceSlot.CHARACTER_MALE_1,
+                           "bad", 24000, 1000, frozenset())
+
+
+if __name__ == "__main__":
+    unittest.main()
