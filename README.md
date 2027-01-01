@@ -285,3 +285,8 @@ The following are research candidates only. No model is approved until the same 
 3. **Maya 2 Native** — 20 built-in voices, Hindi and other Indian languages, streaming and voice cloning; roster breadth makes it interesting. The reference engine documents Linux + CUDA 12.8 and a 9.2 GB loading peak (12 GB+ GPU recommended), so it is not assumed compatible with CPU-only CI or low-resource devices. License review must include upstream component notices. https://huggingface.co/maya-research/maya2-native
 
 Evaluation order: pronunciation accuracy first (including nukta letters and the exact user-specified word set), then voice distinctness/consistency, then controllability for whisper, cough, whistle, stammer, pitch, speed, pauses and optional elongation. Never claim a control is supported unless the adapter can demonstrate it.
+
+
+## Phase 1 implementation clarification
+
+The earlier broad-language/12-voice sections are superseded by the locked Phase 1 Hindi-only, Devanagari, fixed six-voice scope below. The current branch contains the six-role speech request contracts, PCM WAV timeline mixer, and technical WAV QC inspection (sample rate, duration, peak/RMS, clipping and silence). It does not yet contain a TTS adapter or prove that any provider can realize all expression controls. The fixed roster and pronunciation challenge set are contracts; actual pronunciation acceptance still requires rendered samples and native-speaker review.
