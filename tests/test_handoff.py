@@ -13,6 +13,7 @@ class HandoffAdapterTests(unittest.TestCase):
             "schema_version": "1.0",
             "engine": engine,
             "scene_id": "scene-1",
+            "timeline_id": "timeline-1",
             "audio": {"path": "scene.wav", "format": "wav_pcm_s16le_mono", "sample_rate": 24000},
             collection: [],
         }
@@ -46,6 +47,37 @@ class HandoffAdapterTests(unittest.TestCase):
             wrong = self.write_manifest(root, "wrong.json", "Other", "events")
             with self.assertRaises(ValueError):
                 clips_from_handoffs(sfx_manifest=wrong)
+
+    def test_rejects_mismatched_timeline_ids(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            sfx = self.write_manifest(root, "sfx.json", "SfxMason-TS", "events")
+            bgm = self.write_manifest(root, "bgm.json", "BgmMason-TS", "cues")
+            data = json.loads(bgm.read_text())
+            data["timeline_id"] = "timeline-2"
+            bgm.write_text(json.dumps(data))
+            with self.assertRaisesRegex(ValueError, "timeline_id"):
+                clips_from_handoffs(sfx_manifest=sfx, bgm_manifest=bgm)
+
+    def test_rejects_missing_timeline_id(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            manifest = self.write_manifest(root, "sfx.json", "SfxMason-TS", "events")
+            data = json.loads(manifest.read_text())
+            del data["timeline_id"]
+            manifest.write_text(json.dumps(data))
+            with self.assertRaisesRegex(ValueError, "timeline_id"):
+                clips_from_handoffs(sfx_manifest=manifest)
+
+    def test_rejects_wrong_handoff_sample_rate(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            manifest = self.write_manifest(root, "sfx.json", "SfxMason-TS", "events")
+            data = json.loads(manifest.read_text())
+            data["audio"]["sample_rate"] = 48000
+            manifest.write_text(json.dumps(data))
+            with self.assertRaisesRegex(ValueError, "24000"):
+                clips_from_handoffs(sfx_manifest=manifest)
 
 
 if __name__ == "__main__":
