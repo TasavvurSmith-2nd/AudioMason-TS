@@ -10,18 +10,20 @@
 
 These rules govern planning, code, tests, dependencies, documentation and future integrations. Candidate lists are preserved as **REFERENCE ONLY**; their presence does not authorize integration.
 
+**Architecture document:** [ARCHITECTURE.md](./ARCHITECTURE.md) is the current original, CPU-first design. It supersedes any older wording below that might imply candidate adapters, model routers, candidate benchmarking for adoption, or direct provider integration. Candidate tables remain preserved as research references only.
+
 
 ## Purpose
 
 AudioMason-TS is the modular voice-production engine in the TasavvurSmith automation ecosystem. It turns Director-approved dialogue and audio instructions into validated, synchronized speech and audio assets. It is not merely a thin wrapper around one text-to-speech (TTS) provider.
 
-The architecture is provider-independent: model providers and processing backends sit behind replaceable adapters, while the orchestration, voice-profile, validation, timing, quality-control, and export contracts remain stable.
+The architecture is project-owned and provider-independent: internal contracts and processing methods are designed and implemented here; external candidate implementations are not dependencies.
 
 ## System ownership and integration
 
 - **HyperAutomation-TS** owns the Director, story/scene orchestration, immutable dialogue source, audio-mode decisions, and cross-engine timeline coordination.
 - **AudioMason-TS** owns voice production and final audio assembly: speaker profiles, voice direction, language/pronunciation preparation, TTS routing, speech generation, alignment, audio enhancement, mixing, quality control, and export.
-- **SfxMason-TS** owns sound effects, Foley, ambience, procedural/AI SFX generation, licensed sound sourcing, spatial treatment, and SFX-specific QC; it returns approved SFX stems and timing/provenance metadata to AudioMason-TS.
+- **SfxMason-TS** owns sound effects, Foley, ambience, procedural/Original procedural SFX synthesis, licensed sound sourcing, spatial treatment, and SFX-specific QC; it returns approved SFX stems and timing/provenance metadata to AudioMason-TS.
 - **BgmMason-TS** owns background-music generation/sourcing, composition, scene mood, transitions, loops, and music-specific QC; it returns approved music stems and timing metadata to AudioMason-TS.
 - **VideoMason-TS** consumes approved dialogue audio and timing metadata for animation and video synchronization.
 - **PhotoMason-TS** has no direct runtime dependency on AudioMason-TS.
@@ -40,7 +42,7 @@ AudioMason-TS Orchestrator
   ├── Voice Profiles / Identity Registry
   ├── Voice Director
   ├── Language Frontend & Pronunciation
-  ├── TTS Model Router
+  ├── Original Speech Engine Boundary
   │     └── Original internal speech engine
   ├── Speech Generation
   ├── Audio Intelligence
@@ -64,7 +66,7 @@ HyperAutomation-TS Director
 | `voice-profiles` | Store stable speaker identity, voice references, language capability, and profile settings. |
 | `voice-director` | Convert approved emotion and delivery intent into model-neutral expression/prosody controls. |
 | `language-frontend` | Handle Hindi, Urdu, and English text preparation, normalization, pronunciation lexicons, and language-specific grapheme-to-phoneme support. |
-| `tts-router` | Select a compatible model based on language, voice identity, expression controls, runtime, and quality requirements. |
+| `speech-engine-boundary` | Expose the project-owned speech engine contract and capability reporting; no candidate model routing. |
 | `speech-engine` | Implement original speech-generation methods without candidate runtime dependencies. |
 | `voice-consistency` | Check that a speaker's identity remains stable across lines and scenes. |
 | `audio-alignment` | Produce segment- and word-level timing metadata for synchronization. |
@@ -77,7 +79,7 @@ HyperAutomation-TS Director
 
 The initial voice roster contains **12 character-voice identities**: two male and two female voices for each supported production language. This is the starting roster, not a permanent limit; additional voices may be added in future roster revisions.
 
-### Initial 12-voice candidate roster
+### Initial 12-voice reference roster
 
 These are research candidates, not yet approved or integrated production voices. The age of a character is **not locked into the roster**: age/voice-type shaping belongs in the Voice Edit controls where the selected provider supports it. Per-line expression controls independently shape emotion, delivery, pace, and intensity while preserving the character's base voice identity.
 
@@ -113,7 +115,7 @@ All candidates in these tables are reference-only and are never eligible for dir
 
 - Keep the 12 base voice identities stable and addressable by profile ID.
 - Do not hard-code a character's age into the initial roster. Expose age/voice-type shaping as an editable control, analogous to a provider's voice-type setting, when supported.
-- Expose expression controls separately for per-line emotion and delivery (for example: calm, excited, sad, angry, whispering, authoritative), with provider-neutral values mapped by each TTS adapter.
+- Expose expression controls separately for per-line emotion and delivery (for example: calm, excited, sad, angry, whispering, authoritative), with project-owned values interpreted by the original speech engine.
 - Provider-specific controls may differ. If a provider cannot support a requested control, the adapter must report that limitation rather than silently pretending it was applied.
 - Voice editing must not change, rewrite, or add to immutable dialogue.
 
@@ -150,10 +152,10 @@ The following are **research candidates only**, not approved or integrated depen
 | Candidate | Reported capability | Important limitation / evaluation |
 |---|---|---|
 | [Mira Piper](https://huggingface.co/BTimber/piper-en_US-mira) | English voice with non-verbal markers such as laugh, sigh, gasp, groan, and throat-clear | English-specific candidate; validate marker behavior, voice quality, licensing, and integration. |
-| [Dia TTS](https://github.com/jasonsturges/tts-experiments) | Experiment notes describe inline tags for events such as laughs, sighs, whispers, gasps, coughs, and pauses | English-focused research path; verify the underlying model, reproducibility, and license before adoption. |
+| [Dia TTS](https://github.com/jasonsturges/tts-experiments) | Experiment notes describe inline tags for events such as laughs, sighs, whispers, gasps, coughs, and pauses | English-focused research path; verify the underlying model, reproducibility, and license for research only. |
 | [Goldfinch](https://huggingface.co/flockspeech/goldfinch) | Reports tags for laugh, giggle, chuckle, breath, sigh, throat and other vocal events | Small English model with a limited voice offering; not a multilingual roster solution. |
 | [Chatterbox-Turbo](https://github.com/resemble-ai/chatterbox) | Reported support for selected paralinguistic markers, including laugh and cough | Verify exact marker set, language coverage, identity stability, runtime, and license against the chosen release. |
-| [Bark](https://github.com/suno-ai/bark) | Can produce a range of expressive and non-speech audio | Output may be less script-deterministic; test voice consistency and language coverage before considering it for production. |
+| [Bark](https://github.com/suno-ai/bark) | Can produce a range of expressive and non-speech audio | Output may be less script-deterministic; test voice consistency and language coverage for research only; direct integration is prohibited. |
 
 English-only or single-voice candidates must not be treated as solutions for Urdu and Hindi. Every candidate requires separate listening tests in the target language, with the target voice identity, before adoption. The router must report unsupported event/language combinations honestly and must not imply that a fallback sound is the same character's voice unless QC supports that conclusion.
 
