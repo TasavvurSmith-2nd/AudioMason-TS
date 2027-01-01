@@ -357,3 +357,16 @@ PYTHONPATH=src python scripts/tts_candidate_smoke.py \
 ```
 
 Install each candidate's upstream dependencies in its own isolated Python environment. Model weights are intentionally not downloaded by core CI. The runner reports the actual output WAV's sample rate, channels and duration, and does not silently convert or post-process the speech.
+
+
+### Candidate runtime setup notes
+
+Use a separate virtual environment per upstream model; their Python/PyTorch requirements are not intended to be combined into one installation.
+
+- **Indic Tiny:** install the model card's CPU dependencies (`torch`, `numpy`, `safetensors`, `huggingface_hub`), then the adapter loads `sulabhkatiyar/indic-tiny-tts-hindi` by model ID. Its ONNX alternative uses `onnxruntime` and `numpy`.
+- **Laghu:** clone/download `Abhay2310/laghu-tts-7m-hindi`, install its own `requirements.txt`, and pass that directory as `--model-dir`.
+- **Mithi Tiny:** download `Oomni/mithi-tiny` into a local directory, install the model card's listed dependencies, then pass that directory as `--model-dir`. The documented CPU path is supported.
+- **Tiny Voca:** clone/download `RL10x/tiny-voca-indic-30m`, install its `requirements.txt`, then pass that directory as `--model-dir`. Its weights are CC BY 4.0, so commercial use requires attribution and compliance with the model/data notices.
+- **Maya 2 Native:** install the official `maya2-native` engine with its CUDA 12.8 instructions. This is not a practical Android/CPU candidate; it remains in the comparison set but requires a compatible NVIDIA GPU host.
+
+Model IDs and upstream install instructions can change. Follow the linked model card/repository release that you actually install, and retain its license/NOTICE files with any redistributed model bundle.
