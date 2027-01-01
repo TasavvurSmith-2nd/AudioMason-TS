@@ -169,8 +169,7 @@ class IndicTinyTTSAdapter:
         _validate_tts_request(request)
         if voice not in self.available_voices():
             raise ValueError(f"Unsupported Indic Tiny voice: {voice}")
-        output = Path(output_path).expanduser().resolve()
-        output.parent.mkdir(parents=True, exist_ok=True)
+        output = _fresh_output_path(output_path)
         model = self._load()
         audio = model.synthesize(request.text, voice=voice)
         model.save_wav(audio, str(output))
