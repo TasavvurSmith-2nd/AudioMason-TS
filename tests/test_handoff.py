@@ -23,7 +23,7 @@ class HandoffAdapterTests(unittest.TestCase):
             wav.setnchannels(1)
             wav.setsampwidth(2)
             wav.setframerate(24000)
-            wav.writeframes(b"\\x01\\x00" * 2400)
+            wav.writeframes(bytes([1, 0]) * 2400)
         path.write_text(json.dumps(data), encoding="utf-8")
         return path
 
