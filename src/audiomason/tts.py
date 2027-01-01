@@ -213,5 +213,5 @@ CANDIDATE_CAPABILITIES = {
     "laghu-tts-7m-hindi": {"voices": ("male", "female"), "language": "hi"},
     "maya2-native": {"voices": Maya2NativeTTSAdapter.VOICES, "language": "hi"},
     "tiny-voca-indic-30m": {"voices": ("female",), "language": "hi"},
-    "mithi-tiny": {"voices": ("satvik", "charvi"), "language": "hi"},
+    "mithi-tiny": {"voices": ("satvik", "charvi"), "voice_genders": {"satvik": "male", "charvi": "female"}, "language": "hi"},
 }
