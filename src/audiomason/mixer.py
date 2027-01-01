@@ -77,12 +77,24 @@ def mix_timeline(clips: Iterable[AudioClip], output_path: str | Path, *,
     if total_ms <= 0:
         raise ValueError("duration_ms must be positive")
     mix = [0.0] * int(total_ms * target_rate / 1000)
-    voice_ranges = [
+    # Merge voice intervals once. BGM samples are processed in ascending time,
+    # so each BGM clip can advance through this list linearly instead of
+    # scanning every voice clip for every sample.
+    voice_ranges = sorted(
         (start, start + len(samples))
-        for clip, samples, start, _rate in decoded
-        if clip.track == "voice"
-    ]
+        for clip, samples, _start, _rate in decoded
+        if clip.track == "voice" and samples
+        for start in [_start]
+    )
+    merged_voice_ranges: list[tuple[int, int]] = []
+    for range_start, range_end in voice_ranges:
+        if merged_voice_ranges and range_start <= merged_voice_ranges[-1][1]:
+            previous_start, previous_end = merged_voice_ranges[-1]
+            merged_voice_ranges[-1] = (previous_start, max(previous_end, range_end))
+        else:
+            merged_voice_ranges.append((range_start, range_end))
     for clip, samples, start, rate in decoded:
+        voice_range_index = 0
         for i, sample in enumerate(samples):
             pos = start + i
             if pos >= len(mix):
@@ -93,7 +105,18 @@ def mix_timeline(clips: Iterable[AudioClip], output_path: str | Path, *,
             remaining = len(samples) - i
             if clip.fade_out_ms:
                 env = min(env, remaining / max(1, int(clip.fade_out_ms * rate / 1000)))
-            duck = bgm_duck_gain if clip.track == "bgm" and any(a <= pos < b for a, b in voice_ranges) else 1.0
+            if clip.track == "bgm":
+                while (voice_range_index < len(merged_voice_ranges)
+                       and merged_voice_ranges[voice_range_index][1] <= pos):
+                    voice_range_index += 1
+                in_voice = (
+                    voice_range_index < len(merged_voice_ranges)
+                    and merged_voice_ranges[voice_range_index][0] <= pos
+                    < merged_voice_ranges[voice_range_index][1]
+                )
+                duck = bgm_duck_gain if in_voice else 1.0
+            else:
+                duck = 1.0
             mix[pos] += sample * clip.gain * env * duck
     peak = max((abs(x) for x in mix), default=0.0)
     scale = min(1.0, peak_limit * 32767 / peak) if peak else 1.0
