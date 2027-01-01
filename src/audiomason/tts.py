@@ -46,7 +46,9 @@ def _inspect_output(candidate: str, voice: str, output_path: str | Path) -> TTSR
             frames = wav.getnframes()
             if wav.getcomptype() != "NONE" or rate <= 0 or channels not in (1, 2) or frames <= 0:
                 raise RuntimeError("TTS output has invalid WAV encoding or audio dimensions")
-            needs_normalization = rate != 24000 or channels != 1 or width != 2
+            if width != 2:
+                raise RuntimeError("TTS output must be uncompressed 16-bit PCM WAV")
+            needs_normalization = rate != 24000 or channels != 1
         if needs_normalization:
             try:
                 import torch
