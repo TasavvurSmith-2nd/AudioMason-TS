@@ -305,3 +305,25 @@ Candidate evaluation remains gated on the complete Devanagari/nukta pronunciatio
 ## Specialist handoff adapter status
 
 AudioMason now has a version-1 manifest adapter for SfxMason-TS and BgmMason-TS. It reads their scene-level WAV paths, resolves relative paths against each manifest location, validates the engine/schema/audio format, and creates separate `sfx` and `bgm` mixer tracks. When both are supplied, scene IDs must match. Voice stems remain independent inputs to the same mixer. This is a first local contract adapter; it does not yet prove an end-to-end cross-repository render.
+
+
+
+## Voice-only TTS candidate implementation (2027-01-01)
+
+This section supersedes any earlier wording that grouped TTS with voice effects, vocalizations, SFX or BGM. **TTS here means speech/voice generation only:** supplied Devanagari text in, spoken WAV audio out. The adapter does not rewrite dialogue and does not generate coughs, whistles, laughs, breaths, Foley, sound effects, background music, whisper filters, pitch effects or other post-processing.
+
+Five Hindi candidates now have adapter entry points on `phase-1-foundation`:
+
+| Candidate | Adapter | Exposed native voices | Notes |
+|---|---|---|---|
+| Indic Tiny TTS Hindi | `IndicTinyTTSAdapter` | `male`, `female` | Python API adapter; lazy-loads the model and supports CPU by default. |
+| Laghu TTS 7M Hindi | `laghu_tts(model_dir)` | `male`, `female` plus explicitly supplied clone IDs | Runs the model's documented `speak.py` CLI. |
+| Maya 2 Native | `maya2_native(model_dir, command=...)` | Configured Hindi voice IDs | Requires a verified command template for the installed upstream release; no undocumented CLI is guessed. |
+| Tiny Voca Indic 30M | `tiny_voca_indic(model_dir)` | `female` | Runs the documented CLI with neutral style by default; one voice only. |
+| Mithi Tiny | `mithi_tiny(model_dir)` | `satvik`, `charvi` | Runs documented Hindi CLI on CPU with a configurable thread count. |
+
+Every adapter accepts a `SpeechLineRequest`, an explicit candidate-native voice ID and an output WAV path. It returns candidate/voice identity, sample rate, channel count and duration after validating that a non-empty PCM WAV was actually created. Model runtimes are optional and are not installed as mandatory dependencies of the core package; install each candidate's own documented requirements in its isolated environment.
+
+The adapters intentionally expose only voices the candidate documents. A candidate with one or two native voices is **not** represented as six distinct voices. Mapping the six project speaker slots onto these candidates is a separate listening-test decision; duplicated male/female identities must be recorded as such, not disguised as separate characters. Maya 2's runtime has substantial hardware requirements and must be tested on compatible hardware.
+
+The first tests validate adapter contracts, candidate voice counts, Devanagari text preservation and WAV output validation without downloading model weights. They do not claim that model inference, pronunciation quality or the six-identity roster has passed. The next test stage must render the same pronunciation script through each installed candidate and listen to the WAV outputs. All five candidates remain comparison candidates until that test is complete.
