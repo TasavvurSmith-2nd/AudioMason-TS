@@ -460,3 +460,32 @@ Use `--variant delay-v1.5` to compare the 8B checkpoint. Both variants default t
 - **Hindi-only evaluation:** every candidate must pass the same Devanagari pronunciation suite, including nukta and retroflex/aspirated contrasts.
 - The final six fixed production voices are selected only after listening tests. No model is retained merely because it has more voice IDs.
 
+
+
+---
+
+## Phase 1 authoritative implementation status — 2027-01-01
+
+This section supersedes older roadmap, roster, language, and status statements above wherever they conflict with the locked Phase 1 scope.
+
+### Locked Phase 1 scope
+
+- Hindi only; Devanagari is the production input script.
+- Six fixed production identities are the target roster: two male character voices, two female character voices, and two fixed narrator voices (one male, one female). The final six are selected only after listening tests.
+- TTS candidates are voice-generation engines only. They do not generate SFX/BGM, apply sound effects, or rewrite dialogue.
+- Preserve supplied dialogue exactly. Pronunciation evaluation explicitly covers nukta sounds and Hindi consonant contrasts, including क़, ख़, ग़, फ़, ज़, द, ध, ढ, स, श, ज्ञ, क्ष, अं, and retroflex/aspirated examples.
+- AudioMason owns voice generation, audio QC, timeline mixing, BGM ducking under dialogue, and final audio export. SfxMason and BgmMason own their specialist generation and return versioned handoff manifests.
+
+### Current implementation
+
+- PCM WAV timeline mixer, fade/gain controls, voice-priority BGM ducking, WAV QC, and SFX/BGM manifest intake are implemented with tests.
+- Eleven Hindi TTS candidate adapters are present: nine native-voice model/release adapters and two reference-audio cloning adapters (MOSS-TTS v1.5 and MOSS-TTS Local v1.5).
+- The native candidate registry exposes 52 model-specific voice choices in aggregate. These are not 52 unique human identities and are not all quality-tested. The two MOSS reference pathways require a permitted reference recording and are not counted as native voices.
+- Four-case Devanagari pronunciation benchmark scripts and candidate smoke-test tooling are present. They generate evidence only when run in a compatible environment; automated pronunciation scoring and human listening are still required.
+- Core CI deliberately does not download large model weights or claim successful model inference.
+
+### Acceptance gate / current limitations
+
+The fixed six-voice roster is not yet selected. No TTS candidate is production-approved until actual Hindi samples pass pronunciation, naturalness, identity consistency, delivery-control, dialogue-fidelity, timing, licensing, and hardware checks. Model adapters and passing unit tests are not proof of listening quality. Voice effects are exposed only where the selected backend documents and demonstrates support.
+
+Current implementation includes a validated WAV mixer and tested adapter contracts; real model inference, voice selection, alignment/ASR quality validation, and final production master acceptance remain open.
