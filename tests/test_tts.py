@@ -26,7 +26,7 @@ class TTSAdapterContractTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as root:
             self.assertEqual(mithi_tiny(root).available_voices(), ("satvik", "charvi"))
             self.assertEqual(laghu_tts(root).available_voices(), ("male", "female"))
-            self.assertEqual(tiny_voca_indic(root).available_voices(), ("female",))
+            self.assertEqual(tiny_voca_indic(root).available_voices(), ("hi",))
 
     def test_maya_exposes_verified_native_voice_roster(self):
         from audiomason.tts import maya2_native
