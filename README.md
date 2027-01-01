@@ -1,4 +1,4 @@
-# AudioMason-TS
+# SpeechMason-TS
 
 ## Five governing rules
 
@@ -12,7 +12,7 @@ Candidate lists remain preserved as REFERENCE ONLY. ARCHITECTURE.md has been syn
 
 ## Purpose and ownership
 
-AudioMason-TS generates AI voiceover and owns final audio mixing, QC and export. HyperAutomation-TS owns story, scenes, immutable dialogue, approvals and timeline. SfxMason-TS generates sound effects; BgmMason-TS generates instrumental BGM. AudioMason combines only approved handoffs.
+SpeechMason-TS generates AI voiceover and owns final audio mixing, QC and export. HyperAutomation-TS owns story, scenes, immutable dialogue, approvals and timeline. SfxMason-TS generates sound effects; BgmMason-TS generates instrumental BGM. SpeechMason combines only approved handoffs.
 
 ## Locked Phase 1 language and input
 
@@ -73,7 +73,7 @@ Preserve and study: Indic Tiny TTS Hindi, Laghu TTS, Mithi Tiny, Tiny Voca Indic
 
 ## Handoff and quality gates
 
-AudioMason owns final gain staging, dialogue-aware ducking, fades, master QC and export. Preserve source event/cue IDs, timing, format, provenance and QC status in versioned manifests. Validate formats explicitly. A successful model call or valid WAV is not production proof: require listening-verified Hindi pronunciation, exact dialogue fidelity, stable voices, demonstrated controls, non-speech event verification, technical integrity and rights review.
+SpeechMason owns final gain staging, dialogue-aware ducking, fades, master QC and export. Preserve source event/cue IDs, timing, format, provenance and QC status in versioned manifests. Validate formats explicitly. A successful model call or valid WAV is not production proof: require listening-verified Hindi pronunciation, exact dialogue fidelity, stable voices, demonstrated controls, non-speech event verification, technical integrity and rights review.
 
 ## Verified repository status
 
