@@ -105,3 +105,18 @@ A successful model call or valid WAV file is not proof of production quality. Re
 This README records the locked specification. The current reset branch contains documentation only; do not claim Python modules, contract tests, CI passes or real voice-generation outputs exist unless they are present and verified in the repository. Build the implementation against this README after reconciling the architecture draft.
 
 **Phase 1 language:** Hindi. **Voice roster:** six fixed slots. **Voiceover:** AI-generated. **BGM:** instrumental only.
+
+
+## Additional speech, vocal-event and audio-processing candidates — reference only
+
+Preserve these research directions; none is approved for integration:
+- Voice identity/cloning research: OpenVoice; GPT-SoVITS.
+- Hindi/Indic pronunciation frontend: eSpeak NG and language-specific G2P/lexicon research.
+- Word alignment: WhisperX; Montreal Forced Aligner.
+- Speaker verification: SpeechBrain.
+- Noise reduction: DeepFilterNet.
+- Audio processing: Pedalboard; FFmpeg.
+- Non-speech vocal events / expressive speech: Mira Piper, Dia TTS, Goldfinch, Chatterbox-Turbo and Bark.
+- Additional Urdu comparison references from the earlier research list (Nawa-TTS, Indic-Speak and tiny-voca-urdu) remain historical research references only; they do not expand Phase 1 beyond Hindi.
+
+These names are retained for research traceability only. Do not integrate their code, models, weights, packages or APIs. Validate exact licensing, language coverage, hardware needs and capabilities before using any general idea in an independently written implementation.
