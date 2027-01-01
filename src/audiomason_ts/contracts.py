@@ -36,11 +36,11 @@ class DeliveryIntent:
     stammer: bool = False
     suppressed: bool = False
     heavy_deep: bool = False
-    pitch: Optional[str] = None  # "high", "normal", or "low"
-    rate: Optional[str] = None  # "fast", "normal", or "slow"
+    pitch: Optional[str] = None
+    rate: Optional[str] = None
     pause_after_ms: int = 0
-    pause_kind: Optional[str] = None  # short, long, suspense, dramatic, silence
-    elongate_text: Optional[str] = None  # exact selected substring; optional
+    pause_kind: Optional[str] = None
+    elongate_text: Optional[str] = None
 
     def __post_init__(self) -> None:
         if self.pitch not in (None, "high", "normal", "low"):
@@ -49,8 +49,10 @@ class DeliveryIntent:
             raise ValueError("rate must be fast, normal, slow, or None")
         if self.pause_kind not in (None, "short", "long", "suspense", "dramatic", "silence"):
             raise ValueError("unsupported pause_kind")
-        if self.pause_after_ms < 0:
-            raise ValueError("pause_after_ms cannot be negative")
+        if not isinstance(self.pause_after_ms, int) or self.pause_after_ms < 0:
+            raise ValueError("pause_after_ms must be a non-negative integer")
+        if self.elongate_text is not None and not self.elongate_text:
+            raise ValueError("elongate_text must be non-empty when supplied")
 
 
 @dataclass(frozen=True)
@@ -63,18 +65,29 @@ class DialogueLine:
     duration_ms: Optional[int] = None
     delivery: DeliveryIntent = DeliveryIntent()
     language: str = "hi-IN"
+    is_narration: bool = False
 
     def __post_init__(self) -> None:
-        if not self.line_id.strip() or not self.scene_id.strip():
-            raise ValueError("line_id and scene_id are required")
+        if not isinstance(self.line_id, str) or not self.line_id.strip():
+            raise ValueError("line_id is required")
+        if not isinstance(self.scene_id, str) or not self.scene_id.strip():
+            raise ValueError("scene_id is required")
+        if not isinstance(self.voice_slot, VoiceSlot):
+            raise ValueError("voice_slot must be one of the six registered VoiceSlot values")
+        if not isinstance(self.is_narration, bool):
+            raise ValueError("is_narration must be a boolean")
+        if self.voice_slot.is_narrator != self.is_narration:
+            raise ValueError("narration must use a dedicated narrator slot; character lines must use character slots")
         if not self.text or not self.text.strip():
             raise ValueError("dialogue text cannot be empty")
         if self.language != "hi-IN":
             raise ValueError("Phase 1 supports Hindi (hi-IN) only")
-        if self.start_ms < 0:
-            raise ValueError("start_ms cannot be negative")
-        if self.duration_ms is not None and self.duration_ms <= 0:
-            raise ValueError("duration_ms must be positive when supplied")
+        if not isinstance(self.start_ms, int) or self.start_ms < 0:
+            raise ValueError("start_ms must be a non-negative integer")
+        if self.duration_ms is not None and (
+            not isinstance(self.duration_ms, int) or self.duration_ms <= 0
+        ):
+            raise ValueError("duration_ms must be a positive integer when supplied")
         if self.delivery.elongate_text and self.delivery.elongate_text not in self.text:
             raise ValueError("elongate_text must be an exact substring of dialogue")
         validate_hindi_devanagari(self.text)
