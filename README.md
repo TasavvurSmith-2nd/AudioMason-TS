@@ -8,7 +8,7 @@
 4. Pause and ask the user about material blockers, trade-offs, unclear requirements and licensing concerns.
 5. Report verifiable per-repository and overall progress with milestone notes; percentages are not time estimates.
 
-Candidate lists remain preserved as REFERENCE ONLY. The existing ARCHITECTURE.md is a prior draft and must be reconciled with this locked README before implementation relies on it.
+Candidate lists remain preserved as REFERENCE ONLY. ARCHITECTURE.md has been synchronized with this locked README.
 
 ## Purpose and ownership
 
@@ -77,7 +77,7 @@ AudioMason owns final gain staging, dialogue-aware ducking, fades, master QC and
 
 ## Verified repository status
 
-This README records the locked specification. The current reset branch contains documentation only; do not claim Python modules, tests, CI passes or real voice-generation outputs unless present and verified.
+The phase-1-foundation branch now contains initial request/voice contracts, Hindi Devanagari validation, mandatory pronunciation-suite constants, unit tests and a lightweight CPU-only test workflow. These are contract foundations only: no speech engine or real voice-generation output is implemented or approved. Do not claim CI success until the workflow run passes.
 
 **Phase 1: Hindi / Devanagari / six voice slots / AI-generated voiceover / instrumental BGM.**
 
