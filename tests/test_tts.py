@@ -5,7 +5,7 @@ from pathlib import Path
 
 from audiomason.contracts import Expression, NonSpeechEvent, SpeechLineRequest
 from audiomason.tts import (
-    CANDIDATE_CAPABILITIES, CommandTTSAdapter, _inspect_output,
+    CANDIDATE_CAPABILITIES, CommandTTSAdapter, _inspect_output, _fresh_output_path,
     laghu_tts, mithi_tiny, mithi_v1_flash, mithi_v2_flash, mithi_v1_edge,
     IndicVoiceTTSAdapter, MossTTSReferenceAdapter, moss_tts_v15, moss_tts_local_v15,
     tiny_voca_indic,
@@ -182,6 +182,19 @@ class TTSAdapterContractTests(unittest.TestCase):
     def test_request_text_is_devanagari_and_preserved(self):
         request = SpeechLineRequest("line-1", "क़रीब एक फ़रिश्ता खड़ा था।", "narrator-male")
         self.assertEqual(request.text, "क़रीब एक फ़रिश्ता खड़ा था।")
+
+
+    def test_fresh_output_path_removes_stale_audio_and_rejects_directories(self):
+        with tempfile.TemporaryDirectory() as root:
+            stale = Path(root) / "voice.wav"
+            stale.write_bytes(b"old audio")
+            prepared = _fresh_output_path(stale)
+            self.assertEqual(prepared, stale.resolve())
+            self.assertFalse(stale.exists())
+            directory = Path(root) / "not-a-file"
+            directory.mkdir()
+            with self.assertRaisesRegex(ValueError, "regular file"):
+                _fresh_output_path(directory)
 
 
 if __name__ == "__main__":
