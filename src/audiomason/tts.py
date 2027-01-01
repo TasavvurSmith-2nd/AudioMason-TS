@@ -214,7 +214,7 @@ CANDIDATE_CAPABILITIES = {
     "maya2-native": {"voices": Maya2NativeTTSAdapter.VOICES, "language": "hi"},
     "tiny-voca-indic-30m": {"voices": ("female",), "language": "hi"},
     "mithi-tiny": {"voices": ("satvik", "charvi"), "voice_genders": {"satvik": "male", "charvi": "female"}, "language": "hi"},
-    "mithi-v1-flash": {"voices": MITHI_VOICES, "language": "hi"},
+    "mithi-v1-flash": {"voices": ("satvik", "charvi"), "language": "hi"},
     "mithi-v2-flash": {"voices": MITHI_VOICES, "language": "hi"},
     "mithi-v1-edge": {"voices": MITHI_VOICES, "language": "hi"},
     "indicvoice-82m": {"voices": IndicVoiceTTSAdapter.VOICES, "language": "hi"},
