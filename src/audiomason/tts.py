@@ -40,6 +40,18 @@ def _validate_tts_request(request: SpeechLineRequest) -> None:
         )
 
 
+
+def _fresh_output_path(output_path: str | Path) -> Path:
+    """Prepare a destination so stale audio can never masquerade as a fresh render."""
+    output = Path(output_path).expanduser().resolve()
+    output.parent.mkdir(parents=True, exist_ok=True)
+    if output.exists():
+        if not output.is_file():
+            raise ValueError(f"Audio output path is not a regular file: {output}")
+        output.unlink()
+    return output
+
+
 class TTSAdapter(Protocol):
     candidate_id: str
 
@@ -121,8 +133,7 @@ class CommandTTSAdapter:
             raise ValueError(f"Unsupported {self.candidate_id} voice: {voice}")
         if not self.model_dir.is_dir():
             raise FileNotFoundError(f"Model directory not found: {self.model_dir}")
-        output = Path(output_path).expanduser().resolve()
-        output.parent.mkdir(parents=True, exist_ok=True)
+        output = _fresh_output_path(output_path)
         with tempfile.TemporaryDirectory(prefix="audiomason-tts-") as temp:
             text_file = Path(temp) / "line.txt"
             text_file.write_text(request.text, encoding="utf-8")
