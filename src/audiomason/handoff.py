@@ -12,7 +12,12 @@ from .mixer import AudioClip
 
 def _load_manifest(path: str | Path, expected_engine: str, expected_collection: str) -> tuple[dict[str, Any], Path]:
     manifest_path = Path(path)
-    data = json.loads(manifest_path.read_text(encoding="utf-8"))
+    try:
+        data = json.loads(manifest_path.read_text(encoding="utf-8"))
+    except (json.JSONDecodeError, UnicodeDecodeError) as exc:
+        raise ValueError("handoff manifest must be valid UTF-8 JSON") from exc
+    if not isinstance(data, dict):
+        raise ValueError("handoff manifest root must be a JSON object")
     if data.get("schema_version") != "1.0":
         raise ValueError("unsupported audio handoff schema_version")
     if data.get("engine") != expected_engine:
