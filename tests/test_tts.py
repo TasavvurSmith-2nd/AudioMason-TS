@@ -197,6 +197,21 @@ class TTSAdapterContractTests(unittest.TestCase):
                 _fresh_output_path(directory)
 
 
+    def test_native_python_adapters_reject_directory_output_before_model_load(self):
+        from audiomason.tts import Maya2NativeTTSAdapter
+        request = SpeechLineRequest("line-1", "नमस्ते।", "narrator-male")
+        with tempfile.TemporaryDirectory() as root:
+            directory = Path(root) / "output-directory"
+            directory.mkdir()
+            adapters = (
+                (Maya2NativeTTSAdapter(), "Ritvik"),
+                (IndicVoiceTTSAdapter(), "af_heart"),
+            )
+            for adapter, voice in adapters:
+                with self.subTest(candidate=adapter.candidate_id):
+                    with self.assertRaisesRegex(ValueError, "regular file"):
+                        adapter.synthesize(request, voice, directory)
+
     def test_output_validator_rejects_wav_with_truncated_pcm_payload(self):
         with tempfile.TemporaryDirectory() as root:
             path = Path(root) / "short-payload.wav"
