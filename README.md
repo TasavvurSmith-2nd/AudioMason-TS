@@ -239,3 +239,33 @@ AudioMason-TS is the final audio assembly and mixing authority, not the owner of
 - **AudioMason-TS → HyperAutomation-TS:** final mixed master, optional separated stems, synchronized timing manifest, and master QC report.
 
 AudioMason must not independently invent SFX or BGM events. It mixes only the stems and events authorized by the Director. In Visual Only mode, the existing policy remains authoritative: no dialogue, narration, vocalizations, or SFX; optional BGM only when explicitly enabled. In Story Audio mode, SFX and BGM are included only when approved by the Director.
+
+
+## Phase 1 locked scope (2027-01-01)
+
+This section supersedes the earlier multi-language and 12-voice research roster above.
+
+### Language and input
+- Hindi only in Phase 1; canonical script is Devanagari.
+- Pronunciation accuracy is a release requirement, not a best-effort enhancement.
+- Mandatory sound tests include द, ध, ढ, स, श, ज्ञ, क्ष, अं, क़, ख़, ग़, फ़ and ज़, plus words such as ज़िंदगी, क़रीब, फ़रिश्ता, छत, खिड़की, पढ़ाई and पिता जी.
+- Every selected voice must pass the same pronunciation suite. A provider's Hindi label alone is not evidence of correct pronunciation.
+
+### Fixed six-voice roster
+- Character voices: two male and two female.
+- Dedicated narrator voices: one male and one female. Narration always uses one of these two profiles; character profiles are not narrator fallbacks.
+- Voice identities remain stable; delivery controls do not replace the underlying identity.
+
+### Model-neutral expression controls
+- Delivery/emotion: confidence, whisper and stammer.
+- Vocal texture: heavy/authoritative and suppressed/muffled delivery.
+- Prosody: independently configurable pitch and speed; fast delivery is valid for urgency and horror.
+- Timing: short, long, suspense and dramatic pauses; silence is an intentional option.
+- Elongation is optional and span-specific, never a mandatory horror effect.
+- Non-speech events: cough and whistle are typed events, not text substitutions.
+- Unsupported controls must be reported by an adapter; never pretend an effect was applied.
+
+### Ownership and current implementation boundary
+- AudioMason owns Hindi speech generation, voice identity, pronunciation checks and final mixing/master export.
+- SfxMason owns SFX generation; BgmMason owns instrumental BGM generation.
+- The first code foundation defines the roster, speech/expression contracts and adapter boundary. No TTS provider is selected or claimed integrated yet.
