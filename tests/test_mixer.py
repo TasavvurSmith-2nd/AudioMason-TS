@@ -83,6 +83,38 @@ class MixerTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 mix_timeline([], Path(tmp) / "empty.wav")
 
+    def test_audio_clip_rejects_non_finite_gain_and_invalid_timing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "tone.wav"
+            make_tone(path, 1000)
+            for gain in (float("nan"), float("inf"), float("-inf")):
+                with self.subTest(gain=gain):
+                    with self.assertRaises(ValueError):
+                        AudioClip(path, gain=gain)
+            with self.assertRaisesRegex(ValueError, "start_ms"):
+                AudioClip(path, start_ms=-1)
+            with self.assertRaisesRegex(ValueError, "fade durations"):
+                AudioClip(path, fade_in_ms=-1)
+
+    def test_mixer_rejects_non_finite_gain_controls(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            make_tone(root / "voice.wav", 1000)
+            for kwargs in (
+                {"peak_limit": float("nan")},
+                {"bgm_duck_gain": float("inf")},
+            ):
+                with self.subTest(kwargs=kwargs):
+                    with self.assertRaises(ValueError):
+                        mix_timeline([AudioClip(root / "voice.wav")], root / "out.wav", **kwargs)
+
+    def test_mixer_rejects_non_integer_duration(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            make_tone(root / "voice.wav", 1000)
+            with self.assertRaisesRegex(ValueError, "duration_ms"):
+                mix_timeline([AudioClip(root / "voice.wav")], root / "out.wav", duration_ms=1.5)
+
 
 if __name__ == "__main__":
     unittest.main()
