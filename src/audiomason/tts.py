@@ -290,6 +290,108 @@ class IndicVoiceTTSAdapter:
         return _inspect_output(self.candidate_id, voice, output)
 
 
+
+
+class MossTTSReferenceAdapter:
+    """Reference-audio voice cloning adapter for MOSS-TTS Hindi checkpoints.
+
+    The model has no fixed built-in Hindi speaker roster. Each approved reference
+    recording represents a separate comparison identity; callers must have the
+    right to use that reference voice.
+    """
+
+    def __init__(
+        self,
+        model_id: str,
+        candidate_id: str,
+        *,
+        device: str = "cuda",
+        max_new_tokens: int = 4096,
+    ) -> None:
+        self.model_id = model_id
+        self.candidate_id = candidate_id
+        self.device = device
+        self.max_new_tokens = max_new_tokens
+        self._processor = None
+        self._model = None
+
+    def available_voices(self) -> tuple[str, ...]:
+        return ()
+
+    def _load(self):
+        if self._model is None:
+            import torch
+            from transformers import AutoModel, AutoProcessor
+            torch.backends.cuda.enable_cudnn_sdp(False)
+            dtype = torch.bfloat16 if self.device.startswith("cuda") else torch.float32
+            attention = "sdpa" if self.device.startswith("cuda") else "eager"
+            self._processor = AutoProcessor.from_pretrained(
+                self.model_id, trust_remote_code=True
+            )
+            self._processor.audio_tokenizer = self._processor.audio_tokenizer.to(self.device)
+            self._model = AutoModel.from_pretrained(
+                self.model_id,
+                trust_remote_code=True,
+                attn_implementation=attention,
+                torch_dtype=dtype,
+            ).to(self.device)
+            self._model.eval()
+        return self._processor, self._model
+
+    def synthesize_with_reference(
+        self,
+        request: SpeechLineRequest,
+        reference_audio: str | Path,
+        output_path: str | Path,
+    ) -> TTSResult:
+        import torch
+        import torchaudio
+        reference = Path(reference_audio).expanduser().resolve()
+        if not reference.is_file():
+            raise FileNotFoundError(f"Reference voice audio not found: {reference}")
+        output = Path(output_path).expanduser().resolve()
+        output.parent.mkdir(parents=True, exist_ok=True)
+        processor, model = self._load()
+        conversation = [[processor.build_user_message(
+            text=request.text,
+            language="Hindi",
+            reference=[str(reference)],
+        )]]
+        batch = processor(conversation, mode="generation")
+        input_ids = batch["input_ids"].to(self.device)
+        attention_mask = batch["attention_mask"].to(self.device)
+        with torch.no_grad():
+            generated = model.generate(
+                input_ids=input_ids,
+                attention_mask=attention_mask,
+                max_new_tokens=self.max_new_tokens,
+            )
+        decoded = processor.decode(generated)
+        if not decoded or not decoded[0].audio_codes_list:
+            raise RuntimeError(f"{self.candidate_id} returned no speech audio")
+        audio = decoded[0].audio_codes_list[0].detach().cpu().float().unsqueeze(0)
+        sample_rate = int(processor.model_config.sampling_rate)
+        torchaudio.save(
+            str(output), audio, sample_rate,
+            encoding="PCM_S", bits_per_sample=16,
+        )
+        return _inspect_output(self.candidate_id, f"reference:{reference.name}", output)
+
+
+def moss_tts_v15(*, device: str = "cuda") -> MossTTSReferenceAdapter:
+    return MossTTSReferenceAdapter(
+        "OpenMOSS-Team/MOSS-TTS-v1.5", "moss-tts-v1.5", device=device
+    )
+
+
+def moss_tts_local_v15(*, device: str = "cuda") -> MossTTSReferenceAdapter:
+    return MossTTSReferenceAdapter(
+        "OpenMOSS-Team/MOSS-TTS-Local-Transformer-v1.5",
+        "moss-tts-local-v1.5",
+        device=device,
+    )
+
+
 CANDIDATE_CAPABILITIES = {
     "indic-tiny-tts-hindi": {"voices": ("male", "female"), "language": "hi"},
     "laghu-tts-7m-hindi": {"voices": ("male", "female"), "language": "hi"},
@@ -300,4 +402,6 @@ CANDIDATE_CAPABILITIES = {
     "mithi-v2-flash": {"voices": MITHI_VOICES, "language": "hi"},
     "mithi-v1-edge": {"voices": MITHI_VOICES, "language": "hi"},
     "indicvoice-82m": {"voices": IndicVoiceTTSAdapter.VOICES, "language": "hi"},
+    "moss-tts-v1.5": {"voices": (), "language": "hi", "voice_mode": "reference_audio"},
+    "moss-tts-local-v1.5": {"voices": (), "language": "hi", "voice_mode": "reference_audio"},
 }
