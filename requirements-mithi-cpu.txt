@@ -1,0 +1,13 @@
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.4.1+cpu
+transformers==5.0.0
+safetensors==0.4.5
+sentencepiece==0.2.1
+numpy==1.26.4
+soundfile==0.12.1
+misaki[en]==0.9.4
+espeakng-loader==0.2.4
+phonemizer-fork==3.3.2
+spacy==3.8.11
+num2words==0.5.14
+huggingface_hub==0.27.1
