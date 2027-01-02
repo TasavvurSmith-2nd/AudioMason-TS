@@ -66,6 +66,7 @@ class DialogueLine:
     delivery: DeliveryIntent = DeliveryIntent()
     language: str = "hi-IN"
     is_narration: bool = False
+    voice_profile: Optional[str] = None
 
     def __post_init__(self) -> None:
         if not isinstance(self.line_id, str) or not self.line_id.strip():
@@ -76,6 +77,8 @@ class DialogueLine:
             raise ValueError("voice_slot must be one of the six registered VoiceSlot values")
         if not isinstance(self.is_narration, bool):
             raise ValueError("is_narration must be a boolean")
+        if self.voice_profile is not None and self.voice_profile not in MITHI_VOICE_PROFILES:
+            raise ValueError("voice_profile must be one of the ten registered Mithi voices")
         if self.voice_slot.is_narrator != self.is_narration:
             raise ValueError("narration must use a dedicated narrator slot; character lines must use character slots")
         if not self.text or not self.text.strip():
