@@ -42,7 +42,7 @@ class SpeechEngineValidationTests(unittest.TestCase):
         artifact = SpeechArtifact(Path("voice.wav"), "speech-demo",
                                   VoiceSlot.CHARACTER_MALE_1,
                                   dialogue_sha256("बदला हुआ पाठ"), 24000, 1200,
-                                  frozenset())
+                                  frozenset(), "0" * 64)
         with self.assertRaisesRegex(ValueError, "hash"):
             validate_speech_artifact(request, artifact, self.capabilities)
 
