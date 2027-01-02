@@ -32,6 +32,11 @@ class SpeechMasterManifestTests(unittest.TestCase):
             source_engine_id="mithi-v2-flash-local-cpu",
             source_asset_id="speech-line-01-test",
             source_asset_sha256="b" * 64,
+            source_codec_name="flac",
+            source_container_format="flac",
+            source_sample_rate_hz=48000,
+            source_channels=2,
+            source_size_bytes=654321,
             source_trim_start_ms=10,
             source_trim_end_ms=1010,
             source_fade_in_ms=20,
@@ -68,6 +73,11 @@ class SpeechMasterManifestTests(unittest.TestCase):
             self.assertEqual(document["tracks"][0]["track_id"], "speech-line-01")
             self.assertEqual(document["tracks"][0]["source_sha256"], plan.tracks[0].source_sha256)
             self.assertEqual(document["tracks"][0]["source_asset_sha256"], "b" * 64)
+            self.assertEqual(document["tracks"][0]["source_media"]["codec_name"], "flac")
+            self.assertEqual(document["tracks"][0]["source_media"]["container_format"], "flac")
+            self.assertEqual(document["tracks"][0]["source_media"]["sample_rate_hz"], 48000)
+            self.assertEqual(document["tracks"][0]["source_media"]["channels"], 2)
+            self.assertEqual(document["tracks"][0]["source_media"]["size_bytes"], 654321)
             self.assertEqual(document["tracks"][0]["source_processing"]["trim_start_ms"], 10)
             self.assertEqual(document["tracks"][0]["source_processing"]["trim_end_ms"], 1010)
             self.assertEqual(document["tracks"][0]["source_processing"]["fade_in_ms"], 20)
