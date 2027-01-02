@@ -2,9 +2,12 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+import hashlib
 from pathlib import Path
 import re
 from typing import Optional
+
+from .engine import SpeechArtifact
 
 
 @dataclass(frozen=True)
@@ -48,6 +51,40 @@ class MixTrack:
             raise ValueError("fade durations must be non-negative")
         if self.fade_in_ms + self.fade_out_ms > self.duration_ms:
             raise ValueError("fade-in and fade-out cannot exceed the track duration")
+
+
+def speech_artifact_to_mix_track(
+    artifact: SpeechArtifact,
+    *,
+    gain_db: float = 0.0,
+    pan: float = 0.0,
+    fade_in_ms: int = 0,
+    fade_out_ms: int = 0,
+) -> MixTrack:
+    """Create a mixer track only from an intact, hash-verified speech artifact."""
+    path = artifact.path.resolve()
+    if not path.is_file():
+        raise FileNotFoundError(f"speech artifact does not exist: {path}")
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for block in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(block)
+    if digest.hexdigest() != artifact.output_sha256.lower():
+        raise ValueError("speech artifact changed before mixer handoff")
+    return MixTrack(
+        track_id=f"speech-{artifact.line_id}",
+        scene_id=artifact.scene_id,
+        kind="speech",
+        source_repository="SpeechMason-TS",
+        asset_path=path,
+        source_sha256=artifact.output_sha256,
+        start_ms=artifact.start_ms,
+        duration_ms=artifact.duration_ms,
+        gain_db=gain_db,
+        pan=pan,
+        fade_in_ms=fade_in_ms,
+        fade_out_ms=fade_out_ms,
+    )
 
 
 @dataclass(frozen=True)
