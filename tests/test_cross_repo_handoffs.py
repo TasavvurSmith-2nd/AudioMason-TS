@@ -86,9 +86,6 @@ class CrossRepositoryHandoffTests(unittest.TestCase):
         self.assertEqual(track.start_ms, 1250)
         self.assertEqual(track.duration_ms, 3000)
         self.assertEqual(track.source_sha256, self.digest)
-        self.assertEqual(track.source_engine_id, "bgm-procedural-cpu-v1")
-        self.assertEqual(track.source_asset_id, "bgm-ambient-asset")
-        self.assertTrue(track.source_license_or_permission)
         self.assertEqual(track.source_engine_id, "sfx-procedural-cpu-v1")
         self.assertEqual(track.source_asset_id, "sfx-rain-asset")
         self.assertTrue(track.source_license_or_permission)
@@ -108,6 +105,9 @@ class CrossRepositoryHandoffTests(unittest.TestCase):
         self.assertEqual(track.duration_ms, 12000)
         self.assertTrue(track.duck_under_speech)
         self.assertEqual(track.source_sha256, self.digest)
+        self.assertEqual(track.source_engine_id, "bgm-procedural-cpu-v1")
+        self.assertEqual(track.source_asset_id, "bgm-ambient-asset")
+        self.assertTrue(track.source_license_or_permission)
 
     def test_bgm_handoff_rejects_speech_or_pending_review(self):
         with self.assertRaises(ValueError):
