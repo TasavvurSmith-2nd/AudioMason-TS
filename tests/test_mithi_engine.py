@@ -27,8 +27,9 @@ class FakeAdapter:
 
 class MithiSpeechEngineTests(unittest.TestCase):
     def line(self, **kwargs):
+        line_id = kwargs.pop("line_id", "line-01")
         return DialogueLine(
-            line_id="line-01",
+            line_id=line_id,
             scene_id="scene-01",
             text="नमस्ते, यह परीक्षण है।",
             voice_slot=VoiceSlot.CHARACTER_FEMALE_1,
