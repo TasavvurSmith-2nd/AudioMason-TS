@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol, runtime_checkable
 
-from .contracts import DialogueLine, VoiceSlot
+from .contracts import DialogueLine, VoiceSlot, dialogue_sha256
 
 
 @dataclass(frozen=True)
@@ -68,6 +68,54 @@ class SpeechEngine(Protocol):
     def synthesize(self, request: SpeechRequest) -> SpeechArtifact: ...
 
 
+def requested_delivery_controls(line: DialogueLine) -> frozenset[str]:
+    """Translate non-default delivery intent into explicit capability names."""
+    intent = line.delivery
+    controls = {
+        name for name in ("confidence", "whisper", "cough", "whistle", "stammer",
+                          "suppressed", "heavy_deep")
+        if getattr(intent, name)
+    }
+    if intent.pitch is not None:
+        controls.add("pitch")
+    if intent.rate is not None:
+        controls.add("rate")
+    if intent.pause_after_ms > 0 or intent.pause_kind is not None:
+        controls.add("pause")
+    if intent.elongate_text is not None:
+        controls.add("elongation")
+    return frozenset(controls)
+
+
 def unsupported_controls(requested: frozenset[str], capabilities: SpeechCapabilities) -> frozenset[str]:
     """Return unsupported controls; never silently pretend to apply them."""
     return requested - capabilities.delivery_controls
+
+
+def validate_speech_request(request: SpeechRequest, capabilities: SpeechCapabilities) -> None:
+    """Fail before synthesis if this engine cannot honour the request."""
+    if request.line.language not in capabilities.languages:
+        raise ValueError(f"engine does not support language: {request.line.language}")
+    if request.line.voice_slot not in capabilities.voice_slots:
+        raise ValueError(f"engine does not support voice slot: {request.line.voice_slot.value}")
+    unsupported = unsupported_controls(requested_delivery_controls(request.line), capabilities)
+    if unsupported:
+        raise ValueError("engine does not support requested delivery controls: " + ", ".join(sorted(unsupported)))
+
+
+def validate_speech_artifact(request: SpeechRequest, artifact: SpeechArtifact,
+                             capabilities: SpeechCapabilities) -> None:
+    """Verify returned audio metadata against the exact input request."""
+    if artifact.engine_id != capabilities.engine_id:
+        raise ValueError("artifact engine_id does not match selected engine")
+    if artifact.voice_slot != request.line.voice_slot:
+        raise ValueError("artifact voice slot does not match request")
+    if artifact.source_text_sha256 != dialogue_sha256(request.line.text):
+        raise ValueError("artifact source text hash does not match immutable dialogue")
+    if artifact.sample_rate_hz != request.sample_rate_hz:
+        raise ValueError("artifact sample rate does not match request")
+    requested = requested_delivery_controls(request.line)
+    if not artifact.applied_controls.issubset(capabilities.delivery_controls):
+        raise ValueError("artifact claims controls not declared by engine capabilities")
+    if not requested.issubset(artifact.applied_controls):
+        raise ValueError("artifact did not apply every requested delivery control")
