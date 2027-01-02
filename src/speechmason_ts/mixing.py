@@ -377,6 +377,7 @@ def bgm_artifact_to_mix_track(
         source_asset_id=asset_id,
         source_license_or_permission=license_text,
         source_asset_sha256=source_asset_hash,
+        source_acquisition_route=getattr(provenance, "acquisition_route", None),
         source_origin=getattr(provenance, "source", None),
         source_creator=getattr(provenance, "creator", None),
         source_url=getattr(provenance, "source_url", None),
