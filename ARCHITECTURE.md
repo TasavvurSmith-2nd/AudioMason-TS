@@ -56,25 +56,15 @@ Representative test words include: `ज़िंदगी`, `क़रीब`, `
 
 Tests must cover contrastive examples, word position, connected speech, and all six voice slots. Store expected pronunciation guidance and review outcomes as project-owned test data. A failed or unreviewed voice is not production-approved.
 
-## Delivery and expressive controls
+## Locked Phase 1 delivery controls
 
-Speaker identity is stable; delivery is configured per line and, where a future speech engine genuinely supports it, within a line. Controls are capability-declared, not falsely promised by a backend.
+The expression scope is deliberately narrow and frozen. Do not add controls in the name of perfection or expand this list without the user's explicit approval.
 
-Required expressive intents:
-- confidence;
-- whisper;
-- cough and whistle as explicitly requested vocal events;
-- stammer;
-- optional elongation/drag of a selected sound or syllable (for example, `Saa-gaar`), never compulsory;
-- suppressed/muffled horror delivery;
-- heavy/deep authoritative delivery;
-- independently controlled high/low pitch;
-- independently controlled fast/slow delivery;
-- short, long, suspense, dramatic, deliberate-silence, and phrase-boundary pauses.
+**Four character voices:** neutral (default), calm, script-required pauses, script-required voice fade-in/fade-out, and script-required pacing (`normal`, `slow`, `fast`).
 
-Horror delivery is not restricted to slow, deep, or elongated speech. Valid patterns include fast urgency, sudden acceleration, fast-to-slow transitions, normal-to-whisper transitions, pitch changes, and silence. The planner must preserve explicit timing and line intent rather than applying a single horror preset.
+**Two narrator voices:** crisp/confident (default) or soft/calm, plus script-required pacing (`normal`, `slow`, `fast`).
 
-If a requested control is unsupported, report it as unsupported or degraded. Never claim the effect was applied when it was not.
+Character and narrator controls remain separate. Character pauses and fades apply only to character lines. Do not add anger, sadness, fear, whisper, stammer, coughing, whistling, pitch manipulation, elongation, or other unapproved controls. The engine must report unsupported requested controls and must never claim an effect was applied when it was not.
 
 ## Original pipeline
 
