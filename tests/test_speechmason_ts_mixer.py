@@ -1,0 +1,142 @@
+import hashlib
+import tempfile
+import unittest
+import wave
+from pathlib import Path
+
+from src.speechmason_ts.mixing import (
+    DuckingPolicy, MixPlan, MixTrack, validate_master_artifact
+)
+from src.speechmason_ts.mixer import (
+    approve_master_after_listening, render_mix
+)
+
+
+RATE = 8000
+
+
+def make_wav(path: Path, samples, rate=RATE, channels=1):
+    with wave.open(str(path), "wb") as output:
+        output.setnchannels(channels)
+        output.setsampwidth(2)
+        output.setframerate(rate)
+        if channels == 1:
+            import struct
+            output.writeframes(struct.pack("<" + "h" * len(samples), *samples))
+        else:
+            import struct
+            flattened = [sample for frame in samples for sample in frame]
+            output.writeframes(struct.pack("<" + "h" * len(flattened), *flattened))
+
+
+def track(path, track_id, kind, start_ms, duration_ms, *, duck=False):
+    digest = hashlib.sha256(path.read_bytes()).hexdigest()
+    return MixTrack(
+        track_id=track_id, scene_id="scene-1", kind=kind,
+        source_repository="test-fixture", asset_path=path,
+        source_sha256=digest, start_ms=start_ms, duration_ms=duration_ms,
+        duck_under_speech=duck,
+    )
+
+
+class SpeechMixerTests(unittest.TestCase):
+    def test_timeline_placement_and_stereo_export(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "late.wav"
+            make_wav(source, [12000] * (RATE // 2))
+            plan = MixPlan(
+                mix_id="placement", timeline_duration_ms=1000,
+                tracks=(track(source, "late", "sfx", 500, 500),),
+                ducking=DuckingPolicy(enabled=False), sample_rate_hz=RATE,
+            )
+            artifact, qc = render_mix(plan, root / "master.wav", block_frames=257)
+            self.assertEqual(artifact.qc_status, "pending")
+            self.assertTrue(qc.technical_passed)
+            with wave.open(str(artifact.path), "rb") as rendered:
+                self.assertEqual(rendered.getnchannels(), 2)
+                self.assertEqual(rendered.getnframes(), RATE)
+                rendered.setpos(0)
+                first = rendered.readframes(RATE // 4)
+                self.assertEqual(set(first), {0})
+                rendered.setpos(RATE * 3 // 4)
+                later = rendered.readframes(100)
+                self.assertNotEqual(set(later), {0})
+
+    def test_ducking_reduces_bgm_during_speech_window(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            bgm = root / "bgm.wav"
+            speech = root / "speech.wav"
+            make_wav(bgm, [10000] * RATE)
+            make_wav(speech, [0] * (RATE // 2))
+            plan = MixPlan(
+                mix_id="ducking", timeline_duration_ms=1000,
+                tracks=(
+                    track(bgm, "bgm", "bgm", 0, 1000, duck=True),
+                    track(speech, "speech", "speech", 250, 500),
+                ),
+                ducking=DuckingPolicy(enabled=True, attenuation_db=12, attack_ms=0, release_ms=0),
+                sample_rate_hz=RATE,
+            )
+            artifact, _ = render_mix(plan, root / "ducked.wav")
+            with wave.open(str(artifact.path), "rb") as rendered:
+                rendered.setpos(100)
+                outside = rendered.readframes(1)
+                rendered.setpos(4000)
+                inside = rendered.readframes(1)
+            import struct
+            outside_level = abs(struct.unpack("<h", outside[:2])[0])
+            inside_level = abs(struct.unpack("<h", inside[:2])[0])
+            self.assertGreater(outside_level, inside_level * 3)
+
+    def test_source_hash_mismatch_is_rejected(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "source.wav"
+            make_wav(source, [1000] * RATE)
+            item = track(source, "voice", "speech", 0, 1000)
+            source.write_bytes(source.read_bytes() + b"tamper")
+            plan = MixPlan(
+                mix_id="hash", timeline_duration_ms=1000, tracks=(item,),
+                ducking=DuckingPolicy(enabled=False), sample_rate_hz=RATE,
+            )
+            with self.assertRaisesRegex(ValueError, "SHA-256 mismatch"):
+                render_mix(plan, root / "out.wav")
+
+    def test_flac_is_rejected_instead_of_mislabelled(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "source.wav"
+            make_wav(source, [1000] * RATE)
+            plan = MixPlan(
+                mix_id="flac", timeline_duration_ms=1000,
+                tracks=(track(source, "voice", "speech", 0, 1000),),
+                ducking=DuckingPolicy(enabled=False), output_format="flac",
+                sample_rate_hz=RATE,
+            )
+            with self.assertRaisesRegex(ValueError, "WAV only"):
+                render_mix(plan, root / "out.flac")
+
+    def test_human_listening_gate_is_not_auto_approved(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "source.wav"
+            make_wav(source, [1000] * RATE)
+            plan = MixPlan(
+                mix_id="review", timeline_duration_ms=1000,
+                tracks=(track(source, "voice", "speech", 0, 1000),),
+                ducking=DuckingPolicy(enabled=False), sample_rate_hz=RATE,
+            )
+            artifact, _ = render_mix(plan, root / "out.wav")
+            with self.assertRaisesRegex(ValueError, "QC approval"):
+                validate_master_artifact(plan, artifact)
+            with self.assertRaisesRegex(ValueError, "review note"):
+                approve_master_after_listening(plan, artifact, " ")
+            approved = approve_master_after_listening(plan, artifact, "Listened; speech is clear.")
+            self.assertEqual(approved.qc_status, "approved")
+            validate_master_artifact(plan, approved)
+
+
+if __name__ == "__main__":
+    unittest.main()
