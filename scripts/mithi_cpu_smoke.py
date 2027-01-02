@@ -14,7 +14,7 @@ import wave
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from speechmason_ts.mithi_acquisition import acquire_mithi_snapshot
-from speechmason_ts.contracts import DialogueLine, VoiceSlot
+from speechmason_ts.contracts import DeliveryIntent, DialogueLine, VoiceSlot
 from speechmason_ts.engine import SpeechRequest
 from speechmason_ts.mithi_adapter import MithiAdapter, MithiRuntimeConfig, MithiVoice, SAMPLE_RATE_HZ
 from speechmason_ts.mithi_engine import MithiSpeechEngine
@@ -73,6 +73,39 @@ def main() -> None:
             "listening_review": "pending",
         })
 
+    pacing_entries = []
+    for pace in ("slow", "fast"):
+        line = DialogueLine(
+            line_id=f"cpu-smoke-satvik-{pace}",
+            scene_id="mithi-cpu-pacing-smoke",
+            text=TEXT,
+            voice_slot=VoiceSlot.CHARACTER_MALE_1,
+            start_ms=0,
+            voice_profile="satvik",
+            delivery=DeliveryIntent(pacing=pace),
+        )
+        artifact = speech_engine.synthesize(SpeechRequest(line))
+        with wave.open(str(artifact.path), "rb") as wav:
+            if wav.getframerate() != SAMPLE_RATE_HZ or wav.getnframes() <= 0:
+                raise RuntimeError(f"invalid {pace} pacing WAV")
+            if wav.getnchannels() != 1 or wav.getsampwidth() != 2:
+                raise RuntimeError(f"unexpected {pace} pacing WAV format")
+            duration_ms = round(wav.getnframes() * 1000 / wav.getframerate())
+        digest = hashlib.sha256(artifact.path.read_bytes()).hexdigest()
+        if digest != artifact.output_sha256 or "pacing" not in artifact.applied_controls:
+            raise RuntimeError(f"{pace} pacing artifact integrity/control check failed")
+        pacing_entries.append({
+            "voice": "satvik",
+            "role_slot": VoiceSlot.CHARACTER_MALE_1.value,
+            "pacing": pace,
+            "file": artifact.path.name,
+            "output_sha256": artifact.output_sha256,
+            "sample_rate_hz": SAMPLE_RATE_HZ,
+            "duration_ms": duration_ms,
+            "applied_controls": sorted(artifact.applied_controls),
+            "listening_review": "pending",
+        })
+
     manifest = {
         "engine": adapter.engine_id,
         "model_id": snapshot.repo_id,
@@ -82,8 +115,10 @@ def main() -> None:
         "cpu_threads": args.threads,
         "sample_rate_hz": SAMPLE_RATE_HZ,
         "voice_count": len(entries),
-        "status": "generated_smoke_samples_pending_human_listening_review",
+        "pacing_smoke_count": len(pacing_entries),
+        "status": "generated_voice_and_pacing_smoke_samples_pending_human_listening_review",
         "samples": entries,
+        "pacing_samples": pacing_entries,
     }
     (args.output / "manifest.json").write_text(
         json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8"
