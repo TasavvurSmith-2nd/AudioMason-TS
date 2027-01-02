@@ -37,6 +37,7 @@ class SpeechMasterManifestTests(unittest.TestCase):
             source_fade_in_ms=20,
             source_fade_out_ms=30,
             source_gain_db=-2.5,
+            source_acquisition_route="approved_external",
             source_origin="Approved audio library",
             source_creator="Example Artist",
             source_url="https://example.org/audio/source",
@@ -72,6 +73,7 @@ class SpeechMasterManifestTests(unittest.TestCase):
             self.assertEqual(document["tracks"][0]["source_processing"]["fade_in_ms"], 20)
             self.assertEqual(document["tracks"][0]["source_processing"]["fade_out_ms"], 30)
             self.assertEqual(document["tracks"][0]["source_processing"]["gain_db"], -2.5)
+            self.assertEqual(document["tracks"][0]["source_provenance"]["acquisition_route"], "approved_external")
             self.assertEqual(document["tracks"][0]["source_provenance"]["creator"], "Example Artist")
             self.assertEqual(document["tracks"][0]["source_provenance"]["license_name"], "CC0 1.0 Universal")
             self.assertEqual(document["tracks"][0]["source_provenance"]["license_version"], "1.0")
