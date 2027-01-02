@@ -2,7 +2,7 @@
 
 ## Status and governing rules
 
-This document is synchronized with the locked Phase 1 scope in README. It describes an original architecture, not a completed implementation. Candidate projects listed in README are **REFERENCE ONLY**: study concepts where useful, but do not integrate, depend on, fork, vendor, copy, or ship their code, models, weights, packages, APIs, adapters, voices, or assets.
+This document is synchronized with the locked Phase 1 scope in README and records both the original architecture and verified implementation. Candidate projects listed in README are **REFERENCE ONLY**, except Mithi v2 Flash, which the user explicitly approved as the sole Phase 1 runtime model. Do not integrate, depend on, fork, vendor, copy, or ship any other candidate's code, models, weights, packages, APIs, adapters, voices, or assets.
 
 1. Study candidate methods only as inspiration for original design.
 2. Do not integrate any candidate or candidate-derived implementation.
@@ -10,7 +10,7 @@ This document is synchronized with the locked Phase 1 scope in README. It descri
 4. Raise material blockers and decisions to the user; do not silently change locked requirements.
 5. Report evidence-based progress per repository and overall. Percentages represent verified milestones, not time estimates.
 
-No implementation, test suite, CI workflow, or production voice output is assumed to exist unless verified in the repository.
+Implementation and CI claims must be tied to the verified current status below; passing CI is not human pronunciation or production approval.
 
 ## Purpose and ownership
 
@@ -57,6 +57,8 @@ Representative test words include: `ज़िंदगी`, `क़रीब`, `
 Tests must cover contrastive examples, word position, connected speech, and all six voice slots. Store expected pronunciation guidance and review outcomes as project-owned test data. A failed or unreviewed voice is not production-approved.
 
 ## Locked Phase 1 delivery controls
+
+A recurring role keeps one assigned Mithi voice profile and its selected expression fixed for the entire video. No per-line voice switching or adaptive expression is permitted in Phase 1. The exact voice-to-expression mapping is pending the user's later listening evaluation.
 
 The expression scope is deliberately narrow and frozen. Do not add controls in the name of perfection or expand this list without the user's explicit approval.
 
@@ -177,9 +179,20 @@ The final package includes approved dialogue stems, approved SFX/BGM inputs, mix
 - Supplied dialogue remains immutable.
 - Every voice passes the mandatory pronunciation suite and listening review.
 - Delivery controls are capability-checked; unsupported controls are reported honestly.
-- Horror delivery supports dynamic speed, pitch, whisper, urgency, and silence; elongation remains optional.
 - Only actual measured audio and alignment evidence are reported.
 - The complete runtime architecture executes locally on CPU, with no cloud/hosted processing, remote inference or GPU requirement.
-- No candidate implementation, package, model, API, voice, or asset is integrated.
+- Mithi v2 Flash is the only explicitly approved runtime model; all other candidate implementations, packages, models, APIs, voices, and assets remain excluded.
 - Audio assets/model weights are not stored in StorageMason-TS.
 - Production approval requires human listening, not merely passing CI.
+
+
+## Verified implementation status — 2027-01-02
+
+- `mithi_adapter.py` loads the pinned upstream Mithi runtime from a temporary local snapshot and forces CPU inference.
+- `mithi_acquisition.py` downloads the immutable Mithi v2 Flash revision `0b13bfeb47bf1b5c71f5130f9733568d8c59f74d`; weights remain in runner-local temporary cache.
+- Ten Mithi profiles are registered (five male, five female) and checked against the six role slots. Director validation prevents profile or expression switching within a video.
+- `mithi_engine.py` implements the SpeechEngine boundary, records the selected voice profile in SpeechArtifact, exports mono PCM16 24 kHz WAV, and applies script pauses/fades. It rejects unsupported dynamic tone and pacing requests rather than claiming false support.
+- The actual GitHub Actions CPU smoke run #7 generated ten real Hindi WAV files; all ten passed format, non-empty signal, and SHA-256 manifest checks. The contract suite including MithiSpeechEngine tests passed.
+- Pronunciation, naturalness, and voice-to-expression mapping remain pending human review. No Mithi profile is production-approved yet.
+- The bounded-memory mixer remains a separate final-master component with timeline placement, fades, ducking, source-hash verification, technical QC and human approval gate.
+- Runtime dependency notices are recorded. Mithi's model license is Apache-2.0, but some installed runtime dependencies are GPL/LGPL-family; bundled distribution requires separate compliance review.
