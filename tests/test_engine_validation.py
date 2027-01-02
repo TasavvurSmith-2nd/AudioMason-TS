@@ -40,7 +40,7 @@ class SpeechEngineValidationTests(unittest.TestCase):
     def test_artifact_must_match_exact_dialogue_and_voice(self):
         request = SpeechRequest(self.line())
         artifact = SpeechArtifact(Path("voice.wav"), "speech-demo",
-                                  VoiceSlot.CHARACTER_MALE_1,
+                                  VoiceSlot.CHARACTER_MALE_1, "line-1", "scene-1", 0,
                                   dialogue_sha256("बदला हुआ पाठ"), 24000, 1200,
                                   frozenset(), "0" * 64)
         with self.assertRaisesRegex(ValueError, "hash"):
@@ -49,7 +49,7 @@ class SpeechEngineValidationTests(unittest.TestCase):
     def test_artifact_must_match_sample_rate(self):
         request = SpeechRequest(self.line(), sample_rate_hz=24000)
         artifact = SpeechArtifact(Path("voice.wav"), "speech-demo",
-                                  VoiceSlot.CHARACTER_MALE_1,
+                                  VoiceSlot.CHARACTER_MALE_1, "line-1", "scene-1", 0,
                                   dialogue_sha256(request.line.text), 48000, 1200,
                                   frozenset(), "0" * 64)
         with self.assertRaisesRegex(ValueError, "sample rate"):
