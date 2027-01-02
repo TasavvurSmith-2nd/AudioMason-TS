@@ -29,6 +29,8 @@ class SpeechMasterManifestTests(unittest.TestCase):
             track_id="speech-line-01", scene_id="scene-01", kind="speech",
             source_repository="SpeechMason-TS", asset_path=source,
             source_sha256=digest, start_ms=0, duration_ms=1000,
+            source_engine_id="mithi-v2-flash-local-cpu",
+            source_asset_id="speech-line-01-test",
         )
         plan = MixPlan(
             mix_id="manifest-test", timeline_duration_ms=1000,
@@ -48,6 +50,8 @@ class SpeechMasterManifestTests(unittest.TestCase):
             self.assertEqual(document["mix"]["mix_id"], "manifest-test")
             self.assertEqual(document["tracks"][0]["track_id"], "speech-line-01")
             self.assertEqual(document["tracks"][0]["source_sha256"], plan.tracks[0].source_sha256)
+            self.assertEqual(document["tracks"][0]["source_engine_id"], "mithi-v2-flash-local-cpu")
+            self.assertEqual(document["tracks"][0]["source_asset_id"], "speech-line-01-test")
             self.assertEqual(document["master"]["sha256"], qc.output_sha256)
             self.assertTrue(document["technical_qc"]["passed"])
             self.assertEqual(document["human_listening_review"]["status"], "pending")
