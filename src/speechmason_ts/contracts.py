@@ -1,8 +1,8 @@
 """Model-neutral Phase 1 contracts for Hindi dialogue intake.
 
-This module deliberately does not synthesize speech or adapt candidate models.
+Dialogue is immutable. Delivery controls are intentionally limited to the
+user-approved character and narrator scope.
 """
-
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -27,31 +27,26 @@ class VoiceSlot(str, Enum):
 
 @dataclass(frozen=True)
 class DeliveryIntent:
-    """Line-level intent; backend support must be checked separately."""
-    confidence: bool = False
-    whisper: bool = False
-    cough: bool = False
-    whistle: bool = False
-    stammer: bool = False
-    suppressed: bool = False
-    heavy_deep: bool = False
-    pitch: Optional[str] = None
-    rate: Optional[str] = None
+    """Only approved Phase 1 delivery controls; defaults preserve neutral speech."""
+    character_tone: Optional[str] = None  # neutral or calm; None means neutral
+    narrator_tone: Optional[str] = None  # crisp_confident or soft_calm
+    pacing: str = "normal"  # normal, slow, fast
+    pause_before_ms: int = 0
     pause_after_ms: int = 0
-    pause_kind: Optional[str] = None
-    elongate_text: Optional[str] = None
+    fade_in_ms: int = 0
+    fade_out_ms: int = 0
 
     def __post_init__(self) -> None:
-        if self.pitch not in (None, "high", "normal", "low"):
-            raise ValueError("pitch must be high, normal, low, or None")
-        if self.rate not in (None, "fast", "normal", "slow"):
-            raise ValueError("rate must be fast, normal, slow, or None")
-        if self.pause_kind not in (None, "short", "long", "suspense", "dramatic", "silence"):
-            raise ValueError("unsupported pause_kind")
-        if not isinstance(self.pause_after_ms, int) or self.pause_after_ms < 0:
-            raise ValueError("pause_after_ms must be a non-negative integer")
-        if self.elongate_text is not None and not self.elongate_text:
-            raise ValueError("elongate_text must be non-empty when supplied")
+        if self.character_tone not in (None, "neutral", "calm"):
+            raise ValueError("character_tone must be neutral, calm, or None")
+        if self.narrator_tone not in (None, "crisp_confident", "soft_calm"):
+            raise ValueError("narrator_tone must be crisp_confident, soft_calm, or None")
+        if self.pacing not in ("normal", "slow", "fast"):
+            raise ValueError("pacing must be normal, slow, or fast")
+        for name in ("pause_before_ms", "pause_after_ms", "fade_in_ms", "fade_out_ms"):
+            value = getattr(self, name)
+            if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+                raise ValueError(f"{name} must be a non-negative integer")
 
 
 @dataclass(frozen=True)
@@ -81,12 +76,21 @@ class DialogueLine:
             raise ValueError("dialogue text cannot be empty")
         if self.language != "hi-IN":
             raise ValueError("Phase 1 supports Hindi (hi-IN) only")
-        if not isinstance(self.start_ms, int) or self.start_ms < 0:
+        if isinstance(self.start_ms, bool) or not isinstance(self.start_ms, int) or self.start_ms < 0:
             raise ValueError("start_ms must be a non-negative integer")
-        if self.duration_ms is not None and (not isinstance(self.duration_ms, int) or self.duration_ms <= 0):
+        if self.duration_ms is not None and (
+            isinstance(self.duration_ms, bool) or not isinstance(self.duration_ms, int) or self.duration_ms <= 0
+        ):
             raise ValueError("duration_ms must be a positive integer when supplied")
-        if self.delivery.elongate_text and self.delivery.elongate_text not in self.text:
-            raise ValueError("elongate_text must be an exact substring of dialogue")
+        if self.is_narration:
+            if self.delivery.character_tone is not None:
+                raise ValueError("character_tone cannot be set on narrator lines")
+            if self.delivery.pause_before_ms or self.delivery.pause_after_ms:
+                raise ValueError("script pauses are currently supported only for character lines")
+            if self.delivery.fade_in_ms or self.delivery.fade_out_ms:
+                raise ValueError("voice fade-in/fade-out is currently supported only for character lines")
+        elif self.delivery.narrator_tone is not None:
+            raise ValueError("narrator_tone cannot be set on character lines")
         validate_hindi_devanagari(self.text)
 
 
