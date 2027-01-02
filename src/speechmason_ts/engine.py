@@ -4,6 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 import hashlib
 from pathlib import Path
+import wave
 from typing import Protocol, runtime_checkable
 
 from .contracts import DialogueLine, VoiceSlot, dialogue_sha256
@@ -140,6 +141,18 @@ def validate_speech_artifact(request: SpeechRequest, artifact: SpeechArtifact,
         raise ValueError("artifact sample rate does not match request")
     if not artifact.path.is_file():
         raise ValueError("speech artifact file does not exist")
+    if request.output_format == "wav":
+        try:
+            with wave.open(str(artifact.path), "rb") as audio:
+                if (audio.getcomptype() != "NONE" or audio.getsampwidth() != 2
+                        or audio.getnchannels() != 1 or audio.getframerate() != request.sample_rate_hz
+                        or audio.getnframes() <= 0):
+                    raise ValueError("speech WAV must be non-empty mono PCM16 at the requested sample rate")
+                measured_duration_ms = round(audio.getnframes() * 1000 / audio.getframerate())
+        except (wave.Error, EOFError) as exc:
+            raise ValueError("speech artifact is not a readable PCM WAV") from exc
+        if abs(measured_duration_ms - artifact.duration_ms) > 1:
+            raise ValueError("speech artifact duration does not match its WAV frames")
     digest = hashlib.sha256()
     with artifact.path.open("rb") as handle:
         for block in iter(lambda: handle.read(1024 * 1024), b""):
