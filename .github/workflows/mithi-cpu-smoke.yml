@@ -1,0 +1,54 @@
+name: Mithi local CPU smoke
+
+on:
+  push:
+    branches: [phase-1-foundation]
+    paths:
+      - "src/speechmason_ts/mithi_*.py"
+      - "src/speechmason_ts/contracts.py"
+      - "src/speechmason_ts/director.py"
+      - "scripts/mithi_cpu_smoke.py"
+      - "requirements-mithi-cpu.txt"
+      - ".github/workflows/mithi-cpu-smoke.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mithi-cpu-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      OMP_NUM_THREADS: "2"
+      MKL_NUM_THREADS: "2"
+      OPENBLAS_NUM_THREADS: "2"
+      HF_HUB_DISABLE_TELEMETRY: "1"
+    steps:
+      - name: Initialize SHA-256 Git checkout
+        run: |
+          git init --object-format=sha256
+          git remote add origin "https://github.com/${{ github.repository }}.git"
+          git fetch --no-tags --depth=1 origin "${{ github.ref }}"
+          git checkout --detach FETCH_HEAD
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements-mithi-cpu.txt
+      - name: Install pinned CPU-only dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-mithi-cpu.txt
+      - name: Install spaCy English model required by upstream normalizer
+        run: python -m spacy download en_core_web_sm
+      - name: Generate ten Hindi voice samples on CPU
+        run: python scripts/mithi_cpu_smoke.py --output mithi-smoke-output --threads 2
+      - name: Upload ten-voice smoke samples and provenance manifest
+        uses: actions/upload-artifact@v4
+        with:
+          name: SpeechMason-Mithi-10-voice-CPU-smoke
+          path: mithi-smoke-output/
+          retention-days: 7
+          if-no-files-found: error
