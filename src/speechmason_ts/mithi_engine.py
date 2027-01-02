@@ -1,0 +1,139 @@
+"""SpeechEngine implementation for the pinned local-CPU Mithi adapter."""
+from __future__ import annotations
+
+from array import array
+import hashlib
+import os
+from pathlib import Path
+import re
+import sys
+import wave
+
+from .contracts import VoiceSlot, dialogue_sha256
+from .engine import (
+    SpeechArtifact,
+    SpeechCapabilities,
+    SpeechEngine,
+    SpeechRequest,
+    requested_delivery_controls,
+    validate_speech_artifact,
+    validate_speech_request,
+)
+from .mithi_adapter import MithiAdapter, SAMPLE_RATE_HZ
+
+
+class MithiSpeechEngine:
+    """Turn Director dialogue lines into verified Mithi WAV artifacts.
+
+    Mithi's voice profile is fixed for the whole line/video assignment. This
+    adapter does not pretend to implement dynamic expression or time-stretching.
+    It supports only script pauses and fades using local PCM post-processing.
+    """
+
+    engine_id = MithiAdapter.engine_id
+    _slots = frozenset(VoiceSlot)
+    _controls = frozenset({"script_pauses", "fade_in", "fade_out"})
+
+    def __init__(self, adapter: MithiAdapter, output_dir: Path) -> None:
+        self.adapter = adapter
+        self.output_dir = Path(output_dir).resolve()
+        self.output_dir.mkdir(parents=True, exist_ok=True)
+        self._capabilities = SpeechCapabilities(
+            engine_id=self.engine_id,
+            languages=frozenset({"hi-IN"}),
+            voice_slots=self._slots,
+            delivery_controls=self._controls,
+            supports_exact_text_input=True,
+            execution_device="cpu",
+            execution_location="local",
+        )
+
+    @property
+    def capabilities(self) -> SpeechCapabilities:
+        return self._capabilities
+
+    @staticmethod
+    def _postprocess_wav(path: Path, line) -> frozenset[str]:
+        requested = requested_delivery_controls(line)
+        controls = requested & MithiSpeechEngine._controls
+        if not controls:
+            return frozenset()
+        with wave.open(str(path), "rb") as reader:
+            if reader.getcomptype() != "NONE" or reader.getsampwidth() != 2:
+                raise ValueError("Mithi output must be uncompressed PCM16 WAV")
+            if reader.getnchannels() != 1 or reader.getframerate() != SAMPLE_RATE_HZ:
+                raise ValueError("Mithi output must be mono 24 kHz WAV")
+            params = reader.getparams()
+            samples = array("h")
+            samples.frombytes(reader.readframes(reader.getnframes()))
+        if sys.byteorder != "little":
+            samples.byteswap()
+
+        count = len(samples)
+        fade_in = min(count, round(line.delivery.fade_in_ms * SAMPLE_RATE_HZ / 1000))
+        fade_out = min(count, round(line.delivery.fade_out_ms * SAMPLE_RATE_HZ / 1000))
+        if fade_in:
+            for i in range(fade_in):
+                samples[i] = round(samples[i] * (i + 1) / fade_in)
+        if fade_out:
+            start = count - fade_out
+            for i in range(fade_out):
+                samples[start + i] = round(samples[start + i] * (fade_out - i) / fade_out)
+
+        before = round(line.delivery.pause_before_ms * SAMPLE_RATE_HZ / 1000)
+        after = round(line.delivery.pause_after_ms * SAMPLE_RATE_HZ / 1000)
+        if before or after:
+            samples = array("h", [0]) * before + samples + array("h", [0]) * after
+        if sys.byteorder != "little":
+            samples.byteswap()
+
+        temporary = path.with_name(path.stem + ".processed.wav")
+        try:
+            with wave.open(str(temporary), "wb") as writer:
+                writer.setparams(params)
+                writer.writeframes(samples.tobytes())
+            os.replace(temporary, path)
+        finally:
+            temporary.unlink(missing_ok=True)
+        return controls
+
+    def synthesize(self, request: SpeechRequest) -> SpeechArtifact:
+        validate_speech_request(request, self.capabilities)
+        if request.output_format != "wav":
+            raise ValueError("Mithi Phase 1 engine currently exports WAV only")
+        if request.sample_rate_hz != SAMPLE_RATE_HZ:
+            raise ValueError(f"Mithi output is fixed at {SAMPLE_RATE_HZ} Hz; resampling is not implicit")
+        line = request.line
+        if not line.voice_profile:
+            raise ValueError("Director line must include an explicit fixed Mithi voice_profile")
+
+        safe_id = re.sub(r"[^A-Za-z0-9._-]+", "_", line.line_id).strip("._-")[:48] or "line"
+        digest = dialogue_sha256(line.text)
+        target = self.output_dir / f"{safe_id}-{digest[:12]}-{line.voice_profile}.wav"
+        raw = self.output_dir / f".{safe_id}-{digest[:12]}.raw.wav"
+        if target.exists() or raw.exists():
+            raise FileExistsError(f"refusing to overwrite existing speech artifact: {target}")
+        try:
+            self.adapter.save_wav(line.text, line.voice_profile, raw)
+            applied = self._postprocess_wav(raw, line)
+            os.replace(raw, target)
+        finally:
+            raw.unlink(missing_ok=True)
+
+        with wave.open(str(target), "rb") as wav:
+            if wav.getframerate() != request.sample_rate_hz or wav.getnchannels() != 1:
+                target.unlink(missing_ok=True)
+                raise RuntimeError("Mithi WAV metadata does not match the SpeechMason contract")
+            duration_ms = round(wav.getnframes() * 1000 / wav.getframerate())
+        artifact = SpeechArtifact(
+            path=target,
+            engine_id=self.engine_id,
+            voice_slot=line.voice_slot,
+            source_text_sha256=digest,
+            sample_rate_hz=request.sample_rate_hz,
+            duration_ms=duration_ms,
+            applied_controls=applied,
+            voice_profile=line.voice_profile,
+        )
+        validate_speech_artifact(request, artifact, self.capabilities)
+        return artifact
