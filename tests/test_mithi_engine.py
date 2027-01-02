@@ -1,10 +1,11 @@
+import hashlib
 import tempfile
 import unittest
 import wave
 from pathlib import Path
 
 from src.speechmason_ts.contracts import DeliveryIntent, DialogueLine, VoiceSlot
-from src.speechmason_ts.engine import SpeechRequest
+from src.speechmason_ts.engine import SpeechRequest, validate_speech_artifact
 from src.speechmason_ts.mithi_engine import MithiSpeechEngine
 from src.speechmason_ts.mithi_adapter import SAMPLE_RATE_HZ
 
@@ -45,6 +46,18 @@ class MithiSpeechEngineTests(unittest.TestCase):
             self.assertEqual(artifact.duration_ms, 250)
             self.assertEqual(artifact.voice_slot, VoiceSlot.CHARACTER_FEMALE_1)
             self.assertEqual(artifact.applied_controls, frozenset())
+
+    def test_output_hash_is_recorded_and_tampering_is_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            engine = MithiSpeechEngine(FakeAdapter(), Path(tmp))
+            request = SpeechRequest(self.line())
+            artifact = engine.synthesize(request)
+            expected = hashlib.sha256(artifact.path.read_bytes()).hexdigest()
+            self.assertEqual(artifact.output_sha256, expected)
+            with artifact.path.open("ab") as handle:
+                handle.write(b"tamper")
+            with self.assertRaisesRegex(ValueError, "output SHA-256"):
+                validate_speech_artifact(request, artifact, engine.capabilities)
 
     def test_script_pauses_and_fades_are_applied_to_pcm(self):
         with tempfile.TemporaryDirectory() as tmp:
