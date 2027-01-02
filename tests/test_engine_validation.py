@@ -13,7 +13,7 @@ class SpeechEngineValidationTests(unittest.TestCase):
         self.capabilities = SpeechCapabilities(
             "speech-demo", frozenset({"hi-IN"}),
             frozenset({VoiceSlot.CHARACTER_MALE_1}),
-            frozenset({"whisper", "pitch", "rate"}), True,
+            frozenset({"calm", "pacing", "script_pauses", "fade_in", "fade_out"}), True,
         )
 
     def line(self, delivery=DeliveryIntent()):
@@ -27,13 +27,14 @@ class SpeechEngineValidationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "voice slot"):
             validate_speech_request(request, self.capabilities)
 
-    def test_request_rejects_unsupported_delivery_control(self):
-        request = SpeechRequest(self.line(DeliveryIntent(stammer=True)))
-        with self.assertRaisesRegex(ValueError, "stammer"):
-            validate_speech_request(request, self.capabilities)
+    def test_request_rejects_unapproved_expression_control(self):
+        with self.assertRaises(TypeError):
+            DeliveryIntent(whisper=True)
 
-    def test_request_accepts_supported_controls(self):
-        request = SpeechRequest(self.line(DeliveryIntent(whisper=True, pitch="low")))
+    def test_request_accepts_approved_character_controls(self):
+        request = SpeechRequest(self.line(DeliveryIntent(
+            character_tone="calm", pacing="slow", pause_after_ms=300,
+            fade_in_ms=100, fade_out_ms=200)))
         validate_speech_request(request, self.capabilities)
 
     def test_artifact_must_match_exact_dialogue_and_voice(self):
