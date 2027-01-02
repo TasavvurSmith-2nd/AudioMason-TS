@@ -51,6 +51,9 @@ class SpeechArtifact:
     path: Path
     engine_id: str
     voice_slot: VoiceSlot
+    line_id: str
+    scene_id: str
+    start_ms: int
     source_text_sha256: str
     sample_rate_hz: int
     duration_ms: int
@@ -59,8 +62,10 @@ class SpeechArtifact:
     voice_profile: str | None = None
 
     def __post_init__(self) -> None:
-        if not self.engine_id or not self.path.name:
-            raise ValueError("artifact path and engine_id are required")
+        if not self.engine_id or not self.path.name or not self.line_id.strip() or not self.scene_id.strip():
+            raise ValueError("artifact path, engine_id, line_id and scene_id are required")
+        if isinstance(self.start_ms, bool) or not isinstance(self.start_ms, int) or self.start_ms < 0:
+            raise ValueError("artifact start_ms must be a non-negative integer")
         if len(self.source_text_sha256) != 64 or any(c not in "0123456789abcdef" for c in self.source_text_sha256.lower()):
             raise ValueError("source_text_sha256 must be a SHA-256 digest")
         if len(self.output_sha256) != 64 or any(c not in "0123456789abcdef" for c in self.output_sha256.lower()):
@@ -123,6 +128,10 @@ def validate_speech_artifact(request: SpeechRequest, artifact: SpeechArtifact,
         raise ValueError("artifact engine_id does not match selected engine")
     if artifact.voice_slot != request.line.voice_slot:
         raise ValueError("artifact voice slot does not match request")
+    if artifact.line_id != request.line.line_id or artifact.scene_id != request.line.scene_id:
+        raise ValueError("artifact line/scene identity does not match request")
+    if artifact.start_ms != request.line.start_ms:
+        raise ValueError("artifact timeline start does not match request")
     if artifact.voice_profile != request.line.voice_profile:
         raise ValueError("artifact voice profile does not match fixed Director assignment")
     if artifact.source_text_sha256 != dialogue_sha256(request.line.text):
