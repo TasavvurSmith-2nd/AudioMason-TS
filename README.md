@@ -4,8 +4,8 @@
 
 1. Study candidate methods as inspiration and implement an original architecture.
 2. Candidates are reference-only: no integration, dependencies, forks, vendoring, copying or shipping candidate code/models/weights/packages/adapters.
-3. Keep development practical on Android and GitHub Actions CPU-only; use a lightweight, reproducible, strictly local generation path.
-4. Speech generation must run strictly locally on CPU. No hosted TTS APIs, cloud inference or external speech-generation services.
+3. The entire SpeechMason architecture—not merely its speech-generation step—must be strictly local CPU-based. Design every component and dependency for local CPU execution; no cloud runtime, hosted processing, remote inference or GPU requirement.
+4. Speech generation must run strictly locally on CPU. No hosted TTS APIs, cloud inference or external speech-generation services. Keep the implementation lightweight, reproducible, Android-practical and GitHub Actions CPU-friendly.
 5. Pause and ask the user about material blockers, trade-offs, unclear requirements and licensing concerns. Report verifiable per-repository and overall progress with milestone notes; percentages are not time estimates.
 
 Candidate lists remain preserved as REFERENCE ONLY. ARCHITECTURE.md must stay synchronized with this locked README.
