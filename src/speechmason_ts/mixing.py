@@ -29,6 +29,15 @@ class MixTrack:
     source_asset_id: Optional[str] = None
     source_license_or_permission: Optional[str] = None
     source_asset_sha256: Optional[str] = None
+    source_origin: Optional[str] = None
+    source_creator: Optional[str] = None
+    source_url: Optional[str] = None
+    source_license_name: Optional[str] = None
+    source_license_version: Optional[str] = None
+    source_license_url: Optional[str] = None
+    source_downloaded_on: Optional[str] = None
+    source_attribution: Optional[str] = None
+    source_restrictions: Optional[str] = None
     source_trim_start_ms: int = 0
     source_trim_end_ms: Optional[int] = None
     source_fade_in_ms: int = 0
@@ -61,7 +70,10 @@ class MixTrack:
             raise ValueError("fade durations must be non-negative")
         if self.fade_in_ms + self.fade_out_ms > self.duration_ms:
             raise ValueError("fade-in and fade-out cannot exceed the track duration")
-        for name in ("source_engine_id", "source_asset_id", "source_license_or_permission"):
+        for name in ("source_engine_id", "source_asset_id", "source_license_or_permission",
+                     "source_origin", "source_creator", "source_url", "source_license_name",
+                     "source_license_version", "source_license_url", "source_downloaded_on",
+                     "source_attribution", "source_restrictions"):
             value = getattr(self, name)
             if value is not None and (not isinstance(value, str) or not value.strip()):
                 raise ValueError(f"{name} must be omitted or contain non-empty text")
@@ -69,6 +81,10 @@ class MixTrack:
             r"[0-9a-fA-F]{64}", self.source_asset_sha256
         ):
             raise ValueError("source_asset_sha256 must be a SHA-256 digest")
+        for name in ("source_url", "source_license_url"):
+            value = getattr(self, name)
+            if value is not None and not re.match(r"^https?://", value, flags=re.IGNORECASE):
+                raise ValueError(f"{name} must be an HTTP(S) URL")
         for name in ("source_trim_start_ms", "source_fade_in_ms", "source_fade_out_ms"):
             value = getattr(self, name)
             if isinstance(value, bool) or not isinstance(value, int) or value < 0:
@@ -283,6 +299,15 @@ def sfx_artifact_to_mix_track(
         source_asset_id=asset_id,
         source_license_or_permission=license_text,
         source_asset_sha256=source_asset_hash,
+        source_origin=getattr(provenance, "source", None),
+        source_creator=getattr(provenance, "creator", None),
+        source_url=getattr(provenance, "source_url", None),
+        source_license_name=getattr(provenance, "license_name", None),
+        source_license_version=getattr(provenance, "license_version", None),
+        source_license_url=getattr(provenance, "license_url", None),
+        source_downloaded_on=getattr(provenance, "downloaded_on", None),
+        source_attribution=getattr(provenance, "attribution", None),
+        source_restrictions=getattr(provenance, "restrictions", None),
         source_trim_start_ms=getattr(artifact, "trim_start_ms", 0),
         source_trim_end_ms=getattr(artifact, "trim_end_ms", None),
         source_fade_in_ms=getattr(artifact, "fade_in_ms", 0),
