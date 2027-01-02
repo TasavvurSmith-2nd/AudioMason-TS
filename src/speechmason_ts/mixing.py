@@ -226,6 +226,7 @@ def sfx_artifact_to_mix_track(
         raise ValueError("SFX handoff requires a complete positive human listening review")
     event_id = getattr(artifact, "event_id", None)
     scene_id = getattr(artifact, "scene_id", None)
+    provenance = artifact.provenance
     engine_id = getattr(artifact, "engine_id", None)
     asset_id = getattr(provenance, "asset_id", None)
     license_text = getattr(provenance, "license_or_permission", None)
