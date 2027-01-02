@@ -166,3 +166,110 @@ def validate_master_artifact(plan: MixPlan, artifact: MasterArtifact) -> None:
         raise ValueError("master export settings do not match plan")
     if artifact.qc_status != "approved":
         raise ValueError("master cannot be handed off before QC approval")
+
+
+def _verified_reviewed_asset(
+    artifact: object,
+    *,
+    review_status: str,
+    source_repository: str,
+) -> tuple[Path, str]:
+    """Validate a reviewed cross-repository artifact without importing its package."""
+    review = getattr(artifact, "review", None)
+    if review is None or getattr(review, "status", None) != review_status:
+        raise ValueError("audio artifact must pass its repository listening-review gate")
+    provenance = getattr(artifact, "provenance", None)
+    expected_hash = getattr(provenance, "content_sha256", None)
+    if not isinstance(expected_hash, str) or not re.fullmatch(r"[0-9a-fA-F]{64}", expected_hash):
+        raise ValueError("audio artifact provenance must contain a SHA-256 digest")
+    path_value = getattr(artifact, "path", None)
+    if not isinstance(path_value, Path):
+        raise ValueError("audio artifact path must be a pathlib.Path")
+    path = path_value.resolve()
+    if not path.is_file():
+        raise FileNotFoundError(f"audio artifact does not exist: {path}")
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for block in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(block)
+    actual_hash = digest.hexdigest()
+    if actual_hash != expected_hash.lower():
+        raise ValueError("audio artifact bytes do not match provenance SHA-256")
+    return path, actual_hash
+
+
+def sfx_artifact_to_mix_track(
+    artifact: object,
+    *,
+    gain_db: float = 0.0,
+    pan: float = 0.0,
+    fade_in_ms: int = 0,
+    fade_out_ms: int = 0,
+) -> MixTrack:
+    """Convert an approved SFX artifact without coupling SpeechMason to SfxMason."""
+    path, digest = _verified_reviewed_asset(
+        artifact, review_status="approved", source_repository="SfxMason-TS"
+    )
+    event_id = getattr(artifact, "event_id", None)
+    scene_id = getattr(artifact, "scene_id", None)
+    start_ms = getattr(artifact, "start_ms", None)
+    duration_ms = getattr(artifact, "duration_ms", None)
+    if not all((isinstance(event_id, str) and event_id.strip(),
+                isinstance(scene_id, str) and scene_id.strip())):
+        raise ValueError("SFX event_id and scene_id are required")
+    return MixTrack(
+        track_id=f"sfx-{event_id}",
+        scene_id=scene_id,
+        kind="sfx",
+        source_repository="SfxMason-TS",
+        asset_path=path,
+        source_sha256=digest,
+        start_ms=start_ms,
+        duration_ms=duration_ms,
+        gain_db=gain_db,
+        pan=pan,
+        fade_in_ms=fade_in_ms,
+        fade_out_ms=fade_out_ms,
+    )
+
+
+def bgm_artifact_to_mix_track(
+    artifact: object,
+    *,
+    gain_db: float = 0.0,
+    pan: float = 0.0,
+    duck_under_speech: bool = True,
+    fade_in_ms: int = 0,
+    fade_out_ms: int = 0,
+) -> MixTrack:
+    """Convert an approved instrumental BGM artifact and enable speech ducking by default."""
+    path, digest = _verified_reviewed_asset(
+        artifact, review_status="approved", source_repository="BgmMason-TS"
+    )
+    review = artifact.review
+    if any(getattr(review, field, None) is not False for field in (
+        "contains_vocals", "contains_lyrics", "contains_speech", "contains_sfx"
+    )):
+        raise ValueError("BGM handoff requires explicit clean instrumental-content checks")
+    cue_id = getattr(artifact, "cue_id", None)
+    scene_id = getattr(artifact, "scene_id", None)
+    start_ms = getattr(artifact, "start_ms", None)
+    duration_ms = getattr(artifact, "duration_ms", None)
+    if not all((isinstance(cue_id, str) and cue_id.strip(),
+                isinstance(scene_id, str) and scene_id.strip())):
+        raise ValueError("BGM cue_id and scene_id are required")
+    return MixTrack(
+        track_id=f"bgm-{cue_id}",
+        scene_id=scene_id,
+        kind="bgm",
+        source_repository="BgmMason-TS",
+        asset_path=path,
+        source_sha256=digest,
+        start_ms=start_ms,
+        duration_ms=duration_ms,
+        gain_db=gain_db,
+        pan=pan,
+        duck_under_speech=duck_under_speech,
+        fade_in_ms=fade_in_ms,
+        fade_out_ms=fade_out_ms,
+    )
