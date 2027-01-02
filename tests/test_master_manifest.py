@@ -31,6 +31,7 @@ class SpeechMasterManifestTests(unittest.TestCase):
             source_sha256=digest, start_ms=0, duration_ms=1000,
             source_engine_id="mithi-v2-flash-local-cpu",
             source_asset_id="speech-line-01-test",
+            source_asset_sha256="b" * 64,
         )
         plan = MixPlan(
             mix_id="manifest-test", timeline_duration_ms=1000,
@@ -50,6 +51,7 @@ class SpeechMasterManifestTests(unittest.TestCase):
             self.assertEqual(document["mix"]["mix_id"], "manifest-test")
             self.assertEqual(document["tracks"][0]["track_id"], "speech-line-01")
             self.assertEqual(document["tracks"][0]["source_sha256"], plan.tracks[0].source_sha256)
+            self.assertEqual(document["tracks"][0]["source_asset_sha256"], "b" * 64)
             self.assertEqual(document["tracks"][0]["source_engine_id"], "mithi-v2-flash-local-cpu")
             self.assertEqual(document["tracks"][0]["source_asset_id"], "speech-line-01-test")
             self.assertEqual(document["master"]["sha256"], qc.output_sha256)
