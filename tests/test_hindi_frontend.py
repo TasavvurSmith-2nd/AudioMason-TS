@@ -41,6 +41,21 @@ class HindiFrontendTests(unittest.TestCase):
                 self.assertEqual(result.phones, phones)
                 self.assertFalse(result.unsupported_graphemes)
 
+    def test_mandatory_word_phone_sequences_are_stable(self):
+        expected = {
+            "ज़िंदगी": ("Z", "IH", "N", "D", "AH", "G", "IY"),
+            "क़रीब": ("Q", "AH", "R", "IY", "B"),
+            "फ़रिश्ता": ("F", "AH", "R", "IH", "SH", "T", "AA"),
+            "छत": ("CHH", "AH", "T"),
+            "खिड़की": ("KH", "IH", "R_RETRO", "K", "IY"),
+            "पढ़ाई": ("P", "AH", "RH_RETRO", "AA", "IY"),
+        }
+        for word, phones in expected.items():
+            with self.subTest(word=word):
+                result = analyze_hindi(word)
+                self.assertEqual(result.phones, phones)
+                self.assertFalse(result.unsupported_graphemes)
+
     def test_unknown_graphemes_are_reported_not_silently_dropped(self):
         result = analyze_hindi("क☃")
         self.assertEqual(result.unsupported_graphemes, ("☃",))
