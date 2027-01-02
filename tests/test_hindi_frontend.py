@@ -27,6 +27,20 @@ class HindiFrontendTests(unittest.TestCase):
         self.assertEqual(len(result.tokens), 6)
         self.assertTrue(all(token.phones for token in result.tokens))
 
+    def test_every_mandatory_sound_marker_has_an_explicit_mapping(self):
+        expected = {
+            "द": ("D",), "ध": ("DH",), "ढ": ("DDH",),
+            "स": ("S",), "श": ("SH",), "ज्ञ": ("GY",),
+            "क्ष": ("K", "SH"), "अं": ("AH", "N"),
+            "क़": ("Q",), "ख़": ("X",), "ग़": ("GH_NUKTA",),
+            "फ़": ("F",), "ज़": ("Z",),
+        }
+        for marker, phones in expected.items():
+            with self.subTest(marker=marker):
+                result = analyze_hindi(marker)
+                self.assertEqual(result.phones, phones)
+                self.assertFalse(result.unsupported_graphemes)
+
     def test_unknown_graphemes_are_reported_not_silently_dropped(self):
         result = analyze_hindi("क☃")
         self.assertEqual(result.unsupported_graphemes, ("☃",))
