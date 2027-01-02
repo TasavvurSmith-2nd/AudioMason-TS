@@ -96,7 +96,23 @@ A successful generation call or valid WAV is not production proof. Production ap
 
 The phase-1-foundation branch now includes the immutable Hindi/Devanagari dialogue contracts, six role slots, ten Mithi voice profiles with role-gender validation, fixed per-video voice/expression consistency validation, a preliminary non-destructive Hindi frontend, and the bounded-memory PCM16 timeline mixer. The mixer supports timeline placement, mono/stereo input, gain/fades, dialogue-aware BGM ducking, source SHA-256 checks, stereo WAV export, technical QC (including a non-silence/-60 dBFS signal floor), and a separate human-listening approval gate. Source WAVs must match the master sample rate; FLAC and implicit resampling remain disabled.
 
-### Selected Phase 1 speech runtime: Mithi v2 Flash
+### Custom dialogue generation (local CPU)
+
+Generate one exact user-supplied Hindi/Devanagari dialogue line with any registered Mithi voice profile. The script does not translate, paraphrase or rewrite the input. It writes a mono PCM16 WAV at 24 kHz and a provenance manifest; the manifest stores the source-text hash rather than copying the dialogue text.
+
+1. Save the exact dialogue in a UTF-8 text file, for example `dialogue.txt`.
+2. Install the pinned CPU dependencies from `requirements-mithi-cpu.txt`.
+3. Run:
+
+```bash
+python scripts/mithi_dialogue.py --text-file dialogue.txt --voice nakul --output mithi-dialogue-output --threads 2
+```
+
+Replace `nakul` with one of the ten registered profiles when needed. Phase 1 accepts Devanagari Hindi only, rejects Latin-script letters, and limits a single line to 5,000 characters. The model snapshot is acquired into a temporary local cache; it is not committed to the repository. Human listening and pronunciation approval remain separate from successful WAV generation.
+
+This local CLI is intentionally not wired to a public workflow input or public issue/comment trigger: arbitrary dialogue must not be exposed through this public repository's Actions metadata or issue history. A secure remote trigger and artifact retrieval path can be added after its access boundary is agreed.
+
+## Selected Phase 1 speech runtime: Mithi v2 Flash
 
 - Approved model: `Oomni/mithi-v2-flash`, pinned to immutable revision `0b13bfeb47bf1b5c71f5130f9733568d8c59f74d`.
 - Runtime: strict local CPU inference; GitHub Actions standard CPU runner; no hosted inference/API or GPU.
