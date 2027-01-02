@@ -80,6 +80,18 @@ def write_mix_manifest(
                 "source_license_or_permission": track.source_license_or_permission,
                 "source_sha256": track.source_sha256,
                 "source_asset_sha256": track.source_asset_sha256,
+                "source_provenance": {
+                    "origin": track.source_origin,
+                    "creator": track.source_creator,
+                    "source_url": track.source_url,
+                    "license_name": track.source_license_name,
+                    "license_version": track.source_license_version,
+                    "license_url": track.source_license_url,
+                    "downloaded_on": track.source_downloaded_on,
+                    "attribution": track.source_attribution,
+                    "restrictions": track.source_restrictions,
+                    "license_or_permission": track.source_license_or_permission,
+                },
                 "source_processing": {
                     "trim_start_ms": track.source_trim_start_ms,
                     "trim_end_ms": track.source_trim_end_ms,
