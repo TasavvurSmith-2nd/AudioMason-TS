@@ -172,7 +172,6 @@ def _verified_reviewed_asset(
     artifact: object,
     *,
     review_status: str,
-    source_repository: str,
 ) -> tuple[Path, str]:
     """Validate a reviewed cross-repository artifact without importing its package."""
     review = getattr(artifact, "review", None)
@@ -208,8 +207,14 @@ def sfx_artifact_to_mix_track(
 ) -> MixTrack:
     """Convert an approved SFX artifact without coupling SpeechMason to SfxMason."""
     path, digest = _verified_reviewed_asset(
-        artifact, review_status="approved", source_repository="SfxMason-TS"
+        artifact, review_status="approved"
     )
+    review = artifact.review
+    if (getattr(review, "event_matches", None) is not True
+            or getattr(review, "naturalness_acceptable", None) is not True
+            or getattr(review, "unwanted_artifacts", None) is not False
+            or not getattr(review, "reviewer_note", "").strip()):
+        raise ValueError("SFX handoff requires a complete positive human listening review")
     event_id = getattr(artifact, "event_id", None)
     scene_id = getattr(artifact, "scene_id", None)
     start_ms = getattr(artifact, "start_ms", None)
@@ -244,11 +249,13 @@ def bgm_artifact_to_mix_track(
 ) -> MixTrack:
     """Convert an approved instrumental BGM artifact and enable speech ducking by default."""
     path, digest = _verified_reviewed_asset(
-        artifact, review_status="approved", source_repository="BgmMason-TS"
+        artifact, review_status="approved"
     )
     review = artifact.review
-    if any(getattr(review, field, None) is not False for field in (
-        "contains_vocals", "contains_lyrics", "contains_speech", "contains_sfx"
+    if (not getattr(review, "reviewer_note", "").strip() or any(
+        getattr(review, field, None) is not False for field in (
+            "contains_vocals", "contains_lyrics", "contains_speech", "contains_sfx"
+        )
     )):
         raise ValueError("BGM handoff requires explicit clean instrumental-content checks")
     cue_id = getattr(artifact, "cue_id", None)
