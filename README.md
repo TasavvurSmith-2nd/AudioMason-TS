@@ -125,4 +125,4 @@ Preserve these research directions; none is approved for integration:
 These names are retained for research traceability only. Do not integrate their code, models, weights, packages or APIs. Validate exact licensing, language coverage, CPU feasibility and capabilities before using any general idea in an independently written implementation.
 
 
-Latest verified unit-test run #53287344701 passed 74 tests, including WSOLA pitch-preservation/pacing, continuous BGM ducking at speech onset, and rejection of digitally silent master output.
+Latest verified unit-test run #53295342885 (run #147) passed 86 tests, including real stereo PCM16 rendering, BGM ducking, source-hash rejection, master listening approval, and a single timeline plan containing speech, SFX and BGM tracks.
