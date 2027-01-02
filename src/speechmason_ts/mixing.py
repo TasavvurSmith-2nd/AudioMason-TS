@@ -416,6 +416,9 @@ def bgm_artifact_to_mix_track(
         source_downloaded_on=getattr(provenance, "downloaded_on", None),
         source_attribution=getattr(provenance, "attribution", None),
         source_restrictions=getattr(provenance, "restrictions", None),
+        source_non_commercial_exception_approved=getattr(
+            provenance, "non_commercial_exception_approved", None
+        ),
         source_trim_start_ms=getattr(artifact, "trim_start_ms", 0),
         source_trim_end_ms=getattr(artifact, "trim_end_ms", None),
         source_fade_in_ms=getattr(artifact, "fade_in_ms", 0),
