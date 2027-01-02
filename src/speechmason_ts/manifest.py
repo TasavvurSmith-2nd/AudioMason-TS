@@ -81,6 +81,7 @@ def write_mix_manifest(
                 "source_sha256": track.source_sha256,
                 "source_asset_sha256": track.source_asset_sha256,
                 "source_provenance": {
+                    "acquisition_route": track.source_acquisition_route,
                     "origin": track.source_origin,
                     "creator": track.source_creator,
                     "source_url": track.source_url,
