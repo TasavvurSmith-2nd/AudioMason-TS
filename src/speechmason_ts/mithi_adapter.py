@@ -13,6 +13,8 @@ from pathlib import Path
 from types import ModuleType
 from typing import Any, Callable
 
+from .contracts import DialogueLine
+
 
 MODEL_ID = "Oomni/mithi-v2-flash"
 SAMPLE_RATE_HZ = 24000
@@ -141,6 +143,12 @@ class MithiAdapter:
         except TypeError as exc:
             raise RuntimeError("Mithi returned an unsupported audio array") from exc
         return audio
+
+    def synthesize_line(self, line: DialogueLine):
+        """Synthesize an immutable Director line using its assigned fixed profile."""
+        if line.voice_profile is None:
+            raise ValueError("Director line must include an explicit voice_profile")
+        return self.synthesize(line.text, line.voice_profile)
 
     def save_wav(self, text: str, voice: MithiVoice | str, output_path: Path) -> Path:
         if output_path.suffix.lower() != ".wav":
