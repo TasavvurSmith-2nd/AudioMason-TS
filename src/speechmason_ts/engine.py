@@ -1,4 +1,4 @@
-"""Replaceable speech-engine boundary; no model adapter is bundled."""
+"""Replaceable speech-engine boundary; adapters must declare real capabilities."""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -54,6 +54,7 @@ class SpeechArtifact:
     sample_rate_hz: int
     duration_ms: int
     applied_controls: frozenset[str]
+    voice_profile: str | None = None
 
     def __post_init__(self) -> None:
         if not self.engine_id or not self.path.name:
@@ -73,13 +74,16 @@ class SpeechEngine(Protocol):
 
 
 def requested_delivery_controls(line: DialogueLine) -> frozenset[str]:
-    """Return only explicitly requested controls from the locked Phase 1 scope."""
+    """Return only explicitly requested DSP controls from the locked Phase 1 scope.
+
+    Default narrator delivery is a profile-selection policy, not a DSP effect.
+    Voice/expression identity is carried by the immutable voice_profile field.
+    """
     intent = line.delivery
     controls: set[str] = set()
-    if line.is_narration:
-        style = intent.narrator_tone or "crisp_confident"
-        controls.add(style)
-    elif intent.character_tone == "calm":
+    if line.is_narration and intent.narrator_tone is not None:
+        controls.add(intent.narrator_tone)
+    elif not line.is_narration and intent.character_tone == "calm":
         controls.add("calm")
     if intent.pacing != "normal":
         controls.add("pacing")
@@ -115,6 +119,8 @@ def validate_speech_artifact(request: SpeechRequest, artifact: SpeechArtifact,
         raise ValueError("artifact engine_id does not match selected engine")
     if artifact.voice_slot != request.line.voice_slot:
         raise ValueError("artifact voice slot does not match request")
+    if artifact.voice_profile != request.line.voice_profile:
+        raise ValueError("artifact voice profile does not match fixed Director assignment")
     if artifact.source_text_sha256 != dialogue_sha256(request.line.text):
         raise ValueError("artifact source text hash does not match immutable dialogue")
     if artifact.sample_rate_hz != request.sample_rate_hz:
