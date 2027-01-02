@@ -45,6 +45,9 @@ class MithiSpeechEngineTests(unittest.TestCase):
             self.assertEqual(artifact.sample_rate_hz, SAMPLE_RATE_HZ)
             self.assertEqual(artifact.duration_ms, 250)
             self.assertEqual(artifact.voice_slot, VoiceSlot.CHARACTER_FEMALE_1)
+            self.assertEqual(artifact.line_id, "line-01")
+            self.assertEqual(artifact.scene_id, "scene-01")
+            self.assertEqual(artifact.start_ms, 0)
             self.assertEqual(artifact.applied_controls, frozenset())
 
     def test_output_hash_is_recorded_and_tampering_is_rejected(self):
