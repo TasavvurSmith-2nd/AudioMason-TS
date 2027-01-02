@@ -9,9 +9,16 @@ on:
       - "src/speechmason_ts/engine.py"
       - "src/speechmason_ts/director.py"
       - "scripts/mithi_cpu_smoke.py"
+      - "scripts/mithi_pronunciation_suite.py"
       - "requirements-mithi-cpu.txt"
       - ".github/workflows/mithi-cpu-smoke.yml"
   workflow_dispatch:
+    inputs:
+      generate_pronunciation:
+        description: "Generate the full 60-sample pronunciation review suite instead of the short smoke set"
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -19,7 +26,7 @@ permissions:
 jobs:
   mithi-cpu-smoke:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     env:
       OMP_NUM_THREADS: "2"
       MKL_NUM_THREADS: "2"
@@ -44,14 +51,25 @@ jobs:
           python -m pip install -r requirements-mithi-cpu.txt
       - name: Install spaCy English model required by upstream normalizer
         run: python -m spacy download en_core_web_sm
+      - name: Select output directory
+        run: |
+          if [[ "${{ inputs.generate_pronunciation }}" == "true" ]]; then
+            echo "OUTPUT_DIR=mithi-pronunciation-suite" >> "$GITHUB_ENV"
+          else
+            echo "OUTPUT_DIR=mithi-smoke-output" >> "$GITHUB_ENV"
+          fi
       - name: Record installed dependency licenses
-        run: python scripts/mithi_dependency_licenses.py --output mithi-smoke-output/dependency-licenses.json
+        run: python scripts/mithi_dependency_licenses.py --output "$OUTPUT_DIR/dependency-licenses.json"
       - name: Generate ten Hindi voice samples on CPU
-        run: python scripts/mithi_cpu_smoke.py --output mithi-smoke-output --threads 2
-      - name: Upload ten-voice smoke samples and provenance manifest
+        if: ${{ inputs.generate_pronunciation != true }}
+        run: python scripts/mithi_cpu_smoke.py --output "$OUTPUT_DIR" --threads 2
+      - name: Generate full pronunciation review suite on CPU
+        if: ${{ inputs.generate_pronunciation == true }}
+        run: python scripts/mithi_pronunciation_suite.py --output "$OUTPUT_DIR" --threads 2
+      - name: Upload Mithi voice samples and provenance manifest
         uses: actions/upload-artifact@v4
         with:
-          name: SpeechMason-Mithi-10-voice-CPU-smoke
-          path: mithi-smoke-output/
+          name: SpeechMason-Mithi-${{ inputs.generate_pronunciation == true && 'Pronunciation-Review' || '10-Voice-CPU-Smoke' }}
+          path: ${{ inputs.generate_pronunciation == true && 'mithi-pronunciation-suite/' || 'mithi-smoke-output/' }}
           retention-days: 7
           if-no-files-found: error
