@@ -89,7 +89,7 @@ Six-Slot Voice Resolver
         v
 Line Delivery Planner
         |
-        +--> expression / pitch / speed / pause / timing
+        +--> approved tone / pacing / script pauses / character fades / timing
         +--> backend capability validation
         |
         v
@@ -126,7 +126,7 @@ Master QC -> export -> manifest -> downstream handoff
 | `pronunciation_suite` | Store mandatory sound/word cases and review evidence. | Versioned project-owned test corpus. |
 | `pronunciation_map` | Apply user-approved pronunciation hints and proper-name overrides. | Explicit dictionary; unknown tokens remain unchanged and flagged. |
 | `voice_registry` | Enforce the six fixed, role-restricted slots. | Versioned JSON profiles and stable IDs. |
-| `delivery_planner` | Plan per-line expression, pitch, speed, pauses, and optional local changes. | Transparent declarative intent; no fake backend capabilities. |
+| `delivery_planner` | Plan only the locked per-line tone, pacing, script pauses, and character fades. | Transparent declarative intent; no fake backend capabilities. |
 | `speech_engine_contract` | Isolate speech generation behind a replaceable boundary. | Internal protocol and capability report only until a path is approved. |
 | `audio_evidence` | Record measured duration, sample properties, and alignment confidence. | Measurements from actual generated audio only. |
 | `speech_qc` | Check integrity, clipping, silence, duration, pronunciation review, and human approval. | Deterministic checks plus explicit review state. |
@@ -138,7 +138,7 @@ Master QC -> export -> manifest -> downstream handoff
 
 The current `phase-1-foundation` branch includes an original standard-library PCM16 WAV renderer in `src/speechmason_ts/mixer.py`. It reads source WAVs in bounded blocks, verifies each source SHA-256, places tracks on the authoritative timeline, applies per-track gain and fades, performs dialogue-aware BGM ducking, and writes a stereo WAV master. It reports measured peak level, pre-limiter clipping count, silence-frame count, output hash, and technical-QC status.
 
-The renderer intentionally does not silently resample mismatched inputs or write a WAV file with a FLAC extension. Current source and master sample rates must match, and FLAC output is rejected until an explicitly approved encoder is implemented. The render remains `pending`; only a technically passing QC report plus a non-empty human listening-review note can create an approved master artifact. A green CI run verifies code behaviour, not listening quality.
+The renderer defaults to the shared 24 kHz master baseline and intentionally does not silently resample mismatched inputs or write a WAV file with a FLAC extension. Current source and master sample rates must match, and FLAC output is rejected until an explicitly approved encoder is implemented. The render remains `pending`; only a technically passing QC report plus a non-empty human listening-review note can create an approved master artifact. A green CI run verifies code behaviour, not listening quality.
 
 ## Strictly local CPU architecture
 
