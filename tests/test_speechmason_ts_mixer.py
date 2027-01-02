@@ -3,9 +3,11 @@ import tempfile
 import unittest
 import wave
 from pathlib import Path
+from types import SimpleNamespace
 
 from src.speechmason_ts.mixing import (
-    DuckingPolicy, MixPlan, MixTrack, validate_master_artifact
+    DuckingPolicy, MixPlan, MixTrack, validate_master_artifact,
+    speech_artifact_to_mix_track, sfx_artifact_to_mix_track, bgm_artifact_to_mix_track,
 )
 from src.speechmason_ts.mixer import (
     _duck_envelope, approve_master_after_listening, render_mix
@@ -180,14 +182,38 @@ class SpeechMixerTests(unittest.TestCase):
             make_wav(speech, [9000] * (RATE // 2))
             make_wav(sfx, [14000] * (RATE // 5))
             make_wav(bgm, [3500] * (RATE * 2))
+            import hashlib
+            speech_digest = hashlib.sha256(speech.read_bytes()).hexdigest()
+            sfx_digest = hashlib.sha256(sfx.read_bytes()).hexdigest()
+            bgm_digest = hashlib.sha256(bgm.read_bytes()).hexdigest()
+            speech_track = speech_artifact_to_mix_track(SimpleNamespace(
+                path=speech, line_id="line-01", scene_id="scene-01",
+                start_ms=250, duration_ms=500, output_sha256=speech_digest,
+            ))
+            sfx_track = sfx_artifact_to_mix_track(SimpleNamespace(
+                path=sfx, event_id="impact-01", scene_id="scene-01",
+                start_ms=900, duration_ms=200,
+                review=SimpleNamespace(
+                    status="approved", reviewer_note="Reviewed SFX draft.",
+                    event_matches=True, naturalness_acceptable=True,
+                    unwanted_artifacts=False,
+                ),
+                provenance=SimpleNamespace(content_sha256=sfx_digest),
+            ))
+            bgm_track = bgm_artifact_to_mix_track(SimpleNamespace(
+                path=bgm, cue_id="main-cue", scene_id="scene-01",
+                start_ms=0, duration_ms=2000,
+                review=SimpleNamespace(
+                    status="approved", reviewer_note="Reviewed instrumental draft.",
+                    contains_vocals=False, contains_lyrics=False,
+                    contains_speech=False, contains_sfx=False,
+                ),
+                provenance=SimpleNamespace(content_sha256=bgm_digest),
+            ))
             plan = MixPlan(
                 mix_id="stereo-three-engine-render",
                 timeline_duration_ms=2000,
-                tracks=(
-                    track(bgm, "bgm-main", "bgm", 0, 2000, duck=True),
-                    track(speech, "speech-line-01", "speech", 250, 500),
-                    track(sfx, "sfx-impact-01", "sfx", 900, 200),
-                ),
+                tracks=(bgm_track, speech_track, sfx_track),
                 ducking=DuckingPolicy(
                     enabled=True, attenuation_db=10, attack_ms=80, release_ms=160
                 ),
