@@ -152,6 +152,24 @@ class SpeechMixerTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "WAV only"):
                 render_mix(plan, root / "out.flac")
 
+    def test_digitally_silent_master_fails_technical_qc(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "silent.wav"
+            make_wav(source, [0] * RATE)
+            plan = MixPlan(
+                mix_id="silent-master", timeline_duration_ms=1000,
+                tracks=(track(source, "silent", "speech", 0, 1000),),
+                ducking=DuckingPolicy(enabled=False), sample_rate_hz=RATE,
+            )
+            artifact, qc = render_mix(plan, root / "silent-master.wav")
+            self.assertEqual(qc.nonzero_sample_count, 0)
+            self.assertEqual(qc.rms_dbfs, float("-inf"))
+            self.assertFalse(qc.technical_passed)
+            self.assertTrue(any("digitally silent" in note for note in qc.notes))
+            with self.assertRaisesRegex(ValueError, "technical QC failed"):
+                approve_master_after_listening(plan, artifact, qc, "Reviewed.")
+
     def test_human_listening_gate_is_not_auto_approved(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
