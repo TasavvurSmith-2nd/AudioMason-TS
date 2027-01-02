@@ -125,4 +125,4 @@ Preserve these research directions; none is approved for integration:
 These names are retained for research traceability only. Do not integrate their code, models, weights, packages or APIs. Validate exact licensing, language coverage, CPU feasibility and capabilities before using any general idea in an independently written implementation.
 
 
-Latest verified unit-test run #53295342885 (run #147) passed 86 tests, including real stereo PCM16 rendering, BGM ducking, source-hash rejection, master listening approval, and a single timeline plan containing speech, SFX and BGM tracks.
+Latest verified unit-test run #53295982427 (run #150) passed 87 tests. In addition to the existing timeline, stereo export, BGM ducking, source-hash, silent-master QC and human-listening gate checks, the suite now renders real speech, SFX and BGM WAV sources together into one stereo master and verifies its duration, PCM format, signal and output hash.
