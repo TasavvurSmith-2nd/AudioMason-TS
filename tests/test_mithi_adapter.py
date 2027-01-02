@@ -3,6 +3,7 @@ import unittest
 from pathlib import Path
 from types import SimpleNamespace
 
+from src.speechmason_ts.contracts import DialogueLine, VoiceSlot
 from src.speechmason_ts.mithi_adapter import (
     MithiAdapter, MithiRuntimeConfig, MithiVoice, SAMPLE_RATE_HZ, VOICE_GENDER,
 )
@@ -63,6 +64,21 @@ class MithiAdapterTests(unittest.TestCase):
             audio = adapter.synthesize("ज़िंदगी क़रीब है।", MithiVoice.VAIDEHI)
             self.assertEqual(audio, [0.1, 0.2, -0.1])
             self.assertEqual(model.calls, [("ज़िंदगी क़रीब है।", "hi", "vaidehi")])
+
+    def test_synthesizes_director_line_using_assigned_voice_profile(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            model = FakeMithi()
+            adapter = MithiAdapter(self.config(Path(tmp)), model=model, torch_module=FakeTorch())
+            line = DialogueLine("l1", "s1", "नमस्ते।", VoiceSlot.CHARACTER_FEMALE_1, 0, voice_profile="jahnavi")
+            adapter.synthesize_line(line)
+            self.assertEqual(model.calls[0][2], "jahnavi")
+
+    def test_rejects_director_line_without_voice_profile(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            adapter = MithiAdapter(self.config(Path(tmp)), model=FakeMithi(), torch_module=FakeTorch())
+            line = DialogueLine("l1", "s1", "नमस्ते।", VoiceSlot.CHARACTER_FEMALE_1, 0)
+            with self.assertRaisesRegex(ValueError, "explicit voice_profile"):
+                adapter.synthesize_line(line)
 
     def test_rejects_latin_and_unknown_voice(self):
         with tempfile.TemporaryDirectory() as tmp:
