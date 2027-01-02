@@ -29,6 +29,12 @@ class MixTrack:
     source_asset_id: Optional[str] = None
     source_license_or_permission: Optional[str] = None
     source_asset_sha256: Optional[str] = None
+    source_trim_start_ms: int = 0
+    source_trim_end_ms: Optional[int] = None
+    source_fade_in_ms: int = 0
+    source_fade_out_ms: int = 0
+    source_gain_db: float = 0.0
+    source_looped: bool = False
 
     def __post_init__(self) -> None:
         for name in ("track_id", "scene_id", "source_repository"):
@@ -63,6 +69,20 @@ class MixTrack:
             r"[0-9a-fA-F]{64}", self.source_asset_sha256
         ):
             raise ValueError("source_asset_sha256 must be a SHA-256 digest")
+        for name in ("source_trim_start_ms", "source_fade_in_ms", "source_fade_out_ms"):
+            value = getattr(self, name)
+            if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+                raise ValueError(f"{name} must be a non-negative integer")
+        if self.source_trim_end_ms is not None and (
+            isinstance(self.source_trim_end_ms, bool)
+            or not isinstance(self.source_trim_end_ms, int)
+            or self.source_trim_end_ms <= self.source_trim_start_ms
+        ):
+            raise ValueError("source_trim_end_ms must be greater than source_trim_start_ms")
+        if not -60.0 <= self.source_gain_db <= 12.0:
+            raise ValueError("source_gain_db is outside the supported processing range")
+        if not isinstance(self.source_looped, bool):
+            raise ValueError("source_looped must be a boolean")
 
 
 def speech_artifact_to_mix_track(
@@ -263,6 +283,12 @@ def sfx_artifact_to_mix_track(
         source_asset_id=asset_id,
         source_license_or_permission=license_text,
         source_asset_sha256=source_asset_hash,
+        source_trim_start_ms=getattr(artifact, "trim_start_ms", 0),
+        source_trim_end_ms=getattr(artifact, "trim_end_ms", None),
+        source_fade_in_ms=getattr(artifact, "fade_in_ms", 0),
+        source_fade_out_ms=getattr(artifact, "fade_out_ms", 0),
+        source_gain_db=getattr(artifact, "gain_db", 0.0),
+        source_looped=getattr(artifact, "looped", False),
     )
 
 
@@ -320,4 +346,10 @@ def bgm_artifact_to_mix_track(
         source_asset_id=asset_id,
         source_license_or_permission=license_text,
         source_asset_sha256=source_asset_hash,
+        source_trim_start_ms=getattr(artifact, "trim_start_ms", 0),
+        source_trim_end_ms=getattr(artifact, "trim_end_ms", None),
+        source_fade_in_ms=getattr(artifact, "fade_in_ms", 0),
+        source_fade_out_ms=getattr(artifact, "fade_out_ms", 0),
+        source_gain_db=getattr(artifact, "gain_db", 0.0),
+        source_looped=getattr(artifact, "looped", False),
     )
