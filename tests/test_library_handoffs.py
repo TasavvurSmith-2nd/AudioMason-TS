@@ -37,6 +37,11 @@ class LibraryHandoffAdapterTests(unittest.TestCase):
             "start_ms": 1250,
             "duration_ms": 750,
             "source_asset_sha256": "a" * 64,
+            "source_codec_name": "mp3",
+            "source_container_format": "mp3",
+            "source_sample_rate_hz": 44100,
+            "source_channels": 2,
+            "source_size_bytes": 12345,
             "trim_start_ms": 25,
             "trim_end_ms": 775,
             "fade_in_ms": 100,
@@ -63,6 +68,11 @@ class LibraryHandoffAdapterTests(unittest.TestCase):
             self.assertEqual(track.duration_ms, 750)
             self.assertEqual(track.source_sha256, hashlib.sha256(path.read_bytes()).hexdigest())
             self.assertEqual(track.source_asset_sha256, "a" * 64)
+            self.assertEqual(track.source_codec_name, "mp3")
+            self.assertEqual(track.source_container_format, "mp3")
+            self.assertEqual(track.source_sample_rate_hz, 44100)
+            self.assertEqual(track.source_channels, 2)
+            self.assertEqual(track.source_size_bytes, 12345)
             self.assertEqual(track.source_trim_start_ms, 25)
             self.assertEqual(track.source_trim_end_ms, 775)
             self.assertEqual(track.source_fade_in_ms, 100)
