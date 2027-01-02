@@ -1,8 +1,13 @@
+import hashlib
+import tempfile
 import unittest
 from pathlib import Path
 
+from src.speechmason_ts.contracts import VoiceSlot
+from src.speechmason_ts.engine import SpeechArtifact
 from src.speechmason_ts.mixing import (
     MixTrack, DuckingPolicy, MixPlan, MasterArtifact, validate_master_artifact,
+    speech_artifact_to_mix_track,
 )
 
 
@@ -18,6 +23,29 @@ class MixingContractTests(unittest.TestCase):
                      Path("/tmp/impact.wav"), "c" * 64, 2500, 1000),
         )
         self.plan = MixPlan("mix-1", 10000, self.tracks)
+
+    def test_speech_artifact_handoff_preserves_timeline_and_checks_hash(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "line.wav"
+            path.write_bytes(b"verified speech bytes")
+            digest = hashlib.sha256(path.read_bytes()).hexdigest()
+            artifact = SpeechArtifact(
+                path, "mithi-v2-flash-local-cpu", VoiceSlot.CHARACTER_MALE_1,
+                "line-7", "scene-2", 1200, "1" * 64, 24000, 400,
+                frozenset(), digest, "satvik",
+            )
+            track = speech_artifact_to_mix_track(
+                artifact, gain_db=-2.0, pan=-0.1, fade_in_ms=20,
+            )
+            self.assertEqual(track.track_id, "speech-line-7")
+            self.assertEqual(track.scene_id, "scene-2")
+            self.assertEqual(track.start_ms, 1200)
+            self.assertEqual(track.duration_ms, 400)
+            self.assertEqual(track.source_sha256, digest)
+            self.assertEqual(track.fade_in_ms, 20)
+            path.write_bytes(b"tampered speech bytes")
+            with self.assertRaisesRegex(ValueError, "changed before mixer handoff"):
+                speech_artifact_to_mix_track(artifact)
 
     def test_tracks_must_fit_authoritative_timeline(self):
         with self.assertRaisesRegex(ValueError, "beyond"):
