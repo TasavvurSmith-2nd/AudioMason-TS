@@ -1,0 +1,97 @@
+import tempfile
+import unittest
+import wave
+from pathlib import Path
+
+from src.speechmason_ts.contracts import DeliveryIntent, DialogueLine, VoiceSlot
+from src.speechmason_ts.engine import SpeechRequest
+from src.speechmason_ts.mithi_engine import MithiSpeechEngine
+from src.speechmason_ts.mithi_adapter import SAMPLE_RATE_HZ
+
+
+class FakeAdapter:
+    engine_id = "mithi-v2-flash-local-cpu"
+
+    def save_wav(self, text, voice, path):
+        path = Path(path)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        # 240 ms of deterministic, non-silent PCM16 at the Mithi contract rate.
+        with wave.open(str(path), "wb") as wav:
+            wav.setnchannels(1)
+            wav.setsampwidth(2)
+            wav.setframerate(SAMPLE_RATE_HZ)
+            wav.writeframes(b"\x10\x10" * (SAMPLE_RATE_HZ // 4))
+        return path
+
+
+class MithiSpeechEngineTests(unittest.TestCase):
+    def line(self, **kwargs):
+        return DialogueLine(
+            line_id="line-01",
+            scene_id="scene-01",
+            text="नमस्ते, यह परीक्षण है।",
+            voice_slot=VoiceSlot.CHARACTER_FEMALE_1,
+            start_ms=0,
+            voice_profile="vaidehi",
+            **kwargs,
+        )
+
+    def test_engine_emits_artifact_with_fixed_voice_profile_and_hash(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            engine = MithiSpeechEngine(FakeAdapter(), Path(tmp))
+            artifact = engine.synthesize(SpeechRequest(self.line()))
+            self.assertEqual(artifact.voice_profile, "vaidehi")
+            self.assertEqual(artifact.sample_rate_hz, SAMPLE_RATE_HZ)
+            self.assertEqual(artifact.duration_ms, 250)
+            self.assertEqual(artifact.voice_slot, VoiceSlot.CHARACTER_FEMALE_1)
+            self.assertEqual(artifact.applied_controls, frozenset())
+
+    def test_script_pauses_and_fades_are_applied_to_pcm(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            line = self.line(delivery=DeliveryIntent(
+                pause_before_ms=100, pause_after_ms=150,
+                fade_in_ms=40, fade_out_ms=40,
+            ))
+            engine = MithiSpeechEngine(FakeAdapter(), Path(tmp))
+            artifact = engine.synthesize(SpeechRequest(line))
+            self.assertEqual(
+                artifact.applied_controls,
+                frozenset({"script_pauses", "fade_in", "fade_out"}),
+            )
+            self.assertEqual(artifact.duration_ms, 500)
+            with wave.open(str(artifact.path), "rb") as wav:
+                frames = wav.readframes(wav.getnframes())
+            self.assertEqual(frames[:SAMPLE_RATE_HZ // 10 * 2], b"\x00" * (SAMPLE_RATE_HZ // 10 * 2))
+            self.assertEqual(frames[-SAMPLE_RATE_HZ * 150 // 1000 * 2:], b"\x00" * (SAMPLE_RATE_HZ * 150 // 1000 * 2))
+
+    def test_engine_rejects_unimplemented_expression_and_pacing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            engine = MithiSpeechEngine(FakeAdapter(), Path(tmp))
+            calm = self.line(delivery=DeliveryIntent(character_tone="calm"))
+            with self.assertRaisesRegex(ValueError, "does not support"):
+                engine.synthesize(SpeechRequest(calm))
+            slow = self.line(delivery=DeliveryIntent(pacing="slow"))
+            with self.assertRaisesRegex(ValueError, "does not support"):
+                engine.synthesize(SpeechRequest(slow))
+
+    def test_engine_rejects_unsupported_sample_rate_and_flac(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            engine = MithiSpeechEngine(FakeAdapter(), Path(tmp))
+            with self.assertRaisesRegex(ValueError, "fixed at 24000"):
+                engine.synthesize(SpeechRequest(self.line(), sample_rate_hz=48000))
+            with self.assertRaisesRegex(ValueError, "WAV only"):
+                engine.synthesize(SpeechRequest(self.line(), output_format="flac"))
+
+    def test_engine_requires_fixed_voice_profile(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            engine = MithiSpeechEngine(FakeAdapter(), Path(tmp))
+            line = DialogueLine(
+                line_id="line-02", scene_id="scene-01", text="नमस्ते।",
+                voice_slot=VoiceSlot.CHARACTER_FEMALE_1, start_ms=0,
+            )
+            with self.assertRaisesRegex(ValueError, "explicit fixed Mithi voice_profile"):
+                engine.synthesize(SpeechRequest(line))
+
+
+if __name__ == "__main__":
+    unittest.main()
