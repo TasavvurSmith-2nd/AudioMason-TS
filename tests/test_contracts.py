@@ -12,6 +12,16 @@ class AudioContractTests(unittest.TestCase):
         self.assertTrue(VoiceSlot.NARRATOR_MALE.is_narrator)
         self.assertFalse(VoiceSlot.CHARACTER_MALE_1.is_narrator)
 
+    def test_all_ten_mithi_voice_profiles_are_valid(self):
+        from src.speechmason_ts.contracts import MITHI_VOICE_PROFILES
+        self.assertEqual(len(MITHI_VOICE_PROFILES), 10)
+        line = DialogueLine("v1", "s1", "नमस्ते।", VoiceSlot.CHARACTER_MALE_1, 0, voice_profile="siddhant")
+        self.assertEqual(line.voice_profile, "siddhant")
+
+    def test_unknown_mithi_voice_profile_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "ten registered Mithi voices"):
+            DialogueLine("v1", "s1", "नमस्ते।", VoiceSlot.CHARACTER_MALE_1, 0, voice_profile="maya")
+
     def test_hindi_devanagari_line_is_accepted(self):
         line = DialogueLine("l1", "s1", "ज़िंदगी क़रीब है।", VoiceSlot.CHARACTER_MALE_1, 0)
         self.assertEqual(line.language, "hi-IN")
