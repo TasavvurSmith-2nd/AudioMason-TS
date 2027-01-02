@@ -6,6 +6,7 @@ on:
     paths:
       - "src/speechmason_ts/mithi_*.py"
       - "src/speechmason_ts/contracts.py"
+      - "src/speechmason_ts/engine.py"
       - "src/speechmason_ts/director.py"
       - "scripts/mithi_cpu_smoke.py"
       - "requirements-mithi-cpu.txt"
