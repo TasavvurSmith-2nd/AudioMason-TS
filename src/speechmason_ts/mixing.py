@@ -44,6 +44,7 @@ class MixTrack:
     source_downloaded_on: Optional[str] = None
     source_attribution: Optional[str] = None
     source_restrictions: Optional[str] = None
+    source_non_commercial_exception_approved: Optional[bool] = None
     source_trim_start_ms: int = 0
     source_trim_end_ms: Optional[int] = None
     source_fade_in_ms: int = 0
@@ -96,6 +97,9 @@ class MixTrack:
             "user_provided", "approved_external"
         ):
             raise ValueError("source_acquisition_route must be user_provided or approved_external")
+        if (self.source_non_commercial_exception_approved is not None
+                and not isinstance(self.source_non_commercial_exception_approved, bool)):
+            raise ValueError("source_non_commercial_exception_approved must be a boolean")
         for name in ("source_sample_rate_hz", "source_channels", "source_size_bytes"):
             value = getattr(self, name)
             if value is not None and (isinstance(value, bool) or not isinstance(value, int) or value <= 0):
@@ -331,6 +335,9 @@ def sfx_artifact_to_mix_track(
         source_downloaded_on=getattr(provenance, "downloaded_on", None),
         source_attribution=getattr(provenance, "attribution", None),
         source_restrictions=getattr(provenance, "restrictions", None),
+        source_non_commercial_exception_approved=getattr(
+            provenance, "non_commercial_exception_approved", None
+        ),
         source_trim_start_ms=getattr(artifact, "trim_start_ms", 0),
         source_trim_end_ms=getattr(artifact, "trim_end_ms", None),
         source_fade_in_ms=getattr(artifact, "fade_in_ms", 0),
