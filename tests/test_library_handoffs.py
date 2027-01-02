@@ -26,6 +26,7 @@ class LibraryHandoffAdapterTests(unittest.TestCase):
             "scene_id": "scene-01",
             "start_ms": 1250,
             "duration_ms": 750,
+            "source_asset_sha256": "a" * 64,
         }
         values["event_id" if kind == "sfx" else "cue_id"] = f"{kind}-01"
         return SimpleNamespace(**values)
@@ -45,6 +46,7 @@ class LibraryHandoffAdapterTests(unittest.TestCase):
             self.assertEqual(track.start_ms, 1250)
             self.assertEqual(track.duration_ms, 750)
             self.assertEqual(track.source_sha256, hashlib.sha256(path.read_bytes()).hexdigest())
+            self.assertEqual(track.source_asset_sha256, "a" * 64)
 
     def test_approved_instrumental_bgm_handoff_becomes_duckable_track(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -61,6 +63,7 @@ class LibraryHandoffAdapterTests(unittest.TestCase):
             self.assertTrue(track.duck_under_speech)
             self.assertEqual(track.start_ms, 1250)
             self.assertEqual(track.duration_ms, 750)
+            self.assertEqual(track.source_asset_sha256, "a" * 64)
 
     def test_pending_or_incomplete_reviews_cannot_cross_handoff(self):
         with tempfile.TemporaryDirectory() as directory:
