@@ -20,6 +20,8 @@ class MixTrack:
     gain_db: float = 0.0
     pan: float = 0.0
     duck_under_speech: bool = False
+    fade_in_ms: int = 0
+    fade_out_ms: int = 0
 
     def __post_init__(self) -> None:
         for name in ("track_id", "scene_id", "source_repository"):
@@ -42,6 +44,10 @@ class MixTrack:
             raise ValueError("pan must be between -1.0 and 1.0")
         if self.duck_under_speech and self.kind != "bgm":
             raise ValueError("only BGM tracks may be ducked under speech")
+        if self.fade_in_ms < 0 or self.fade_out_ms < 0:
+            raise ValueError("fade durations must be non-negative")
+        if self.fade_in_ms + self.fade_out_ms > self.duration_ms:
+            raise ValueError("fade-in and fade-out cannot exceed the track duration")
 
 
 @dataclass(frozen=True)
