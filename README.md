@@ -102,7 +102,7 @@ The phase-1-foundation branch now includes the immutable Hindi/Devanagari dialog
 - Runtime: strict local CPU inference; GitHub Actions standard CPU runner; no hosted inference/API or GPU.
 - Ten registered profiles: Satvik, Anirban, Nakul, Vasant, Siddhant, Charvi, Ahana, Vaidehi, Malini and Jahnavi; five male and five female.
 - Output: mono PCM16 WAV at 24 kHz. Model weights are downloaded to runner-local temporary cache and are not stored in StorageMason-TS or ResourceMason-TS.
-- MithiSpeechEngine is connected to the SpeechEngine contract. It records the fixed voice profile in each artifact and implements script pauses plus PCM fade-in/fade-out. It rejects unsupported dynamic tone or pacing requests rather than pretending to apply them.
+- MithiSpeechEngine is connected to the SpeechEngine contract. It records the fixed voice profile and generated WAV SHA-256 in each artifact, verifies the file bytes before returning, and implements script pauses plus PCM fade-in/fade-out. It rejects unsupported dynamic tone or pacing requests rather than pretending to apply them.
 - The CPU smoke workflow generated and hash-verified all ten real Hindi WAV samples (GitHub Actions run #7, 2027-01-02). The output is a generation milestone, not a pronunciation or production-quality approval.
 - Model license is Apache-2.0. Runtime dependency notices are recorded in THIRD_PARTY_NOTICES.md; some dependencies have GPL/LGPL-family licenses, so any future bundled distribution needs a separate compliance review.
 
