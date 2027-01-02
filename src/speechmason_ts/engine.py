@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+import hashlib
 from pathlib import Path
 from typing import Protocol, runtime_checkable
 
@@ -54,13 +55,16 @@ class SpeechArtifact:
     sample_rate_hz: int
     duration_ms: int
     applied_controls: frozenset[str]
+    output_sha256: str
     voice_profile: str | None = None
 
     def __post_init__(self) -> None:
         if not self.engine_id or not self.path.name:
             raise ValueError("artifact path and engine_id are required")
-        if len(self.source_text_sha256) != 64:
+        if len(self.source_text_sha256) != 64 or any(c not in "0123456789abcdef" for c in self.source_text_sha256.lower()):
             raise ValueError("source_text_sha256 must be a SHA-256 digest")
+        if len(self.output_sha256) != 64 or any(c not in "0123456789abcdef" for c in self.output_sha256.lower()):
+            raise ValueError("output_sha256 must be a SHA-256 digest")
         if self.duration_ms <= 0 or self.sample_rate_hz <= 0:
             raise ValueError("audio duration and sample rate must be positive")
 
@@ -125,6 +129,14 @@ def validate_speech_artifact(request: SpeechRequest, artifact: SpeechArtifact,
         raise ValueError("artifact source text hash does not match immutable dialogue")
     if artifact.sample_rate_hz != request.sample_rate_hz:
         raise ValueError("artifact sample rate does not match request")
+    if not artifact.path.is_file():
+        raise ValueError("speech artifact file does not exist")
+    digest = hashlib.sha256()
+    with artifact.path.open("rb") as handle:
+        for block in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(block)
+    if digest.hexdigest() != artifact.output_sha256.lower():
+        raise ValueError("artifact output SHA-256 does not match generated audio file")
     requested = requested_delivery_controls(request.line)
     if not artifact.applied_controls.issubset(capabilities.delivery_controls):
         raise ValueError("artifact claims controls not declared by engine capabilities")
