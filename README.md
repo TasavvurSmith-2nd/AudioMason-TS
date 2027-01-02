@@ -36,6 +36,8 @@ The four character voices are for characters. Narration must use one of the two 
 
 ## Approved Phase 1 expression scope
 
+Each recurring character/narrator keeps one assigned voice profile and expression throughout the entire video. No per-line voice switching or adaptive expression is allowed in Phase 1. The exact voice-to-expression mapping will be finalized only after the planned human listening evaluation.
+
 Keep expressive controls deliberately limited. Do not add advanced expression features in the name of perfection or expand this scope without the user's explicit approval.
 
 ### Four character voices
