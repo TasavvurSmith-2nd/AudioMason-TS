@@ -44,9 +44,10 @@ class CrossRepositoryHandoffTests(unittest.TestCase):
             naturalness_acceptable=True,
             unwanted_artifacts=False,
         )
-        provenance = SimpleNamespace(content_sha256=digest or self.digest)
+        provenance = SimpleNamespace(content_sha256=digest or self.digest, asset_id="sfx-rain-asset", license_or_permission="Original procedural synthesis.")
         return SimpleNamespace(
             path=self.path,
+            engine_id="sfx-procedural-cpu-v1",
             event_id="rain-01",
             scene_id="scene-02",
             start_ms=1250,
@@ -64,9 +65,10 @@ class CrossRepositoryHandoffTests(unittest.TestCase):
             contains_speech=contains_speech,
             contains_sfx=False,
         )
-        provenance = SimpleNamespace(content_sha256=digest or self.digest)
+        provenance = SimpleNamespace(content_sha256=digest or self.digest, asset_id="bgm-ambient-asset", license_or_permission="Original procedural synthesis.")
         return SimpleNamespace(
             path=self.path,
+            engine_id="bgm-procedural-cpu-v1",
             cue_id="ambient-01",
             scene_id="scene-03",
             start_ms=0,
@@ -84,6 +86,12 @@ class CrossRepositoryHandoffTests(unittest.TestCase):
         self.assertEqual(track.start_ms, 1250)
         self.assertEqual(track.duration_ms, 3000)
         self.assertEqual(track.source_sha256, self.digest)
+        self.assertEqual(track.source_engine_id, "bgm-procedural-cpu-v1")
+        self.assertEqual(track.source_asset_id, "bgm-ambient-asset")
+        self.assertTrue(track.source_license_or_permission)
+        self.assertEqual(track.source_engine_id, "sfx-procedural-cpu-v1")
+        self.assertEqual(track.source_asset_id, "sfx-rain-asset")
+        self.assertTrue(track.source_license_or_permission)
 
     def test_sfx_handoff_rejects_pending_or_incomplete_review(self):
         with self.assertRaises(ValueError):
