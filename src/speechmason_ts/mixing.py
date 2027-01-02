@@ -25,6 +25,9 @@ class MixTrack:
     duck_under_speech: bool = False
     fade_in_ms: int = 0
     fade_out_ms: int = 0
+    source_engine_id: Optional[str] = None
+    source_asset_id: Optional[str] = None
+    source_license_or_permission: Optional[str] = None
 
     def __post_init__(self) -> None:
         for name in ("track_id", "scene_id", "source_repository"):
@@ -51,6 +54,10 @@ class MixTrack:
             raise ValueError("fade durations must be non-negative")
         if self.fade_in_ms + self.fade_out_ms > self.duration_ms:
             raise ValueError("fade-in and fade-out cannot exceed the track duration")
+        for name in ("source_engine_id", "source_asset_id", "source_license_or_permission"):
+            value = getattr(self, name)
+            if value is not None and (not isinstance(value, str) or not value.strip()):
+                raise ValueError(f"{name} must be omitted or contain non-empty text")
 
 
 def speech_artifact_to_mix_track(
@@ -84,6 +91,8 @@ def speech_artifact_to_mix_track(
         pan=pan,
         fade_in_ms=fade_in_ms,
         fade_out_ms=fade_out_ms,
+        source_engine_id=artifact.engine_id,
+        source_asset_id=f"speech-{artifact.line_id}-{artifact.output_sha256[:12]}",
     )
 
 
@@ -217,11 +226,16 @@ def sfx_artifact_to_mix_track(
         raise ValueError("SFX handoff requires a complete positive human listening review")
     event_id = getattr(artifact, "event_id", None)
     scene_id = getattr(artifact, "scene_id", None)
+    engine_id = getattr(artifact, "engine_id", None)
+    asset_id = getattr(provenance, "asset_id", None)
+    license_text = getattr(provenance, "license_or_permission", None)
     start_ms = getattr(artifact, "start_ms", None)
     duration_ms = getattr(artifact, "duration_ms", None)
     if not all((isinstance(event_id, str) and event_id.strip(),
                 isinstance(scene_id, str) and scene_id.strip())):
         raise ValueError("SFX event_id and scene_id are required")
+    if not all(isinstance(value, str) and value.strip() for value in (engine_id, asset_id, license_text)):
+        raise ValueError("SFX handoff requires engine ID, asset ID and license/provenance text")
     return MixTrack(
         track_id=f"sfx-{event_id}",
         scene_id=scene_id,
@@ -235,6 +249,9 @@ def sfx_artifact_to_mix_track(
         pan=pan,
         fade_in_ms=fade_in_ms,
         fade_out_ms=fade_out_ms,
+        source_engine_id=engine_id,
+        source_asset_id=asset_id,
+        source_license_or_permission=license_text,
     )
 
 
@@ -260,11 +277,17 @@ def bgm_artifact_to_mix_track(
         raise ValueError("BGM handoff requires explicit clean instrumental-content checks")
     cue_id = getattr(artifact, "cue_id", None)
     scene_id = getattr(artifact, "scene_id", None)
+    provenance = artifact.provenance
+    engine_id = getattr(artifact, "engine_id", None)
+    asset_id = getattr(provenance, "asset_id", None)
+    license_text = getattr(provenance, "license_or_permission", None)
     start_ms = getattr(artifact, "start_ms", None)
     duration_ms = getattr(artifact, "duration_ms", None)
     if not all((isinstance(cue_id, str) and cue_id.strip(),
                 isinstance(scene_id, str) and scene_id.strip())):
         raise ValueError("BGM cue_id and scene_id are required")
+    if not all(isinstance(value, str) and value.strip() for value in (engine_id, asset_id, license_text)):
+        raise ValueError("BGM handoff requires engine ID, asset ID and license/provenance text")
     return MixTrack(
         track_id=f"bgm-{cue_id}",
         scene_id=scene_id,
@@ -279,4 +302,7 @@ def bgm_artifact_to_mix_track(
         duck_under_speech=duck_under_speech,
         fade_in_ms=fade_in_ms,
         fade_out_ms=fade_out_ms,
+        source_engine_id=engine_id,
+        source_asset_id=asset_id,
+        source_license_or_permission=license_text,
     )
