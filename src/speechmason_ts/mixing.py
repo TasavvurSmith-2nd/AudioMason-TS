@@ -1,0 +1,125 @@
+"""Final audio mix planning contracts; no DSP renderer is implied."""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from pathlib import Path
+import re
+from typing import Optional
+
+
+@dataclass(frozen=True)
+class MixTrack:
+    track_id: str
+    scene_id: str
+    kind: str  # speech, sfx, bgm
+    source_repository: str
+    asset_path: Path
+    source_sha256: str
+    start_ms: int
+    duration_ms: int
+    gain_db: float = 0.0
+    pan: float = 0.0
+    duck_under_speech: bool = False
+
+    def __post_init__(self) -> None:
+        for name in ("track_id", "scene_id", "source_repository"):
+            value = getattr(self, name)
+            if not isinstance(value, str) or not value.strip():
+                raise ValueError(f"{name} is required")
+        if self.kind not in {"speech", "sfx", "bgm"}:
+            raise ValueError("track kind must be speech, sfx, or bgm")
+        if not self.asset_path.is_absolute():
+            raise ValueError("track asset path must be absolute")
+        if not re.fullmatch(r"[0-9a-fA-F]{64}", self.source_sha256):
+            raise ValueError("source_sha256 must be a SHA-256 digest")
+        if not isinstance(self.start_ms, int) or self.start_ms < 0:
+            raise ValueError("start_ms must be a non-negative integer")
+        if not isinstance(self.duration_ms, int) or self.duration_ms <= 0:
+            raise ValueError("duration_ms must be positive")
+        if not -60.0 <= self.gain_db <= 24.0:
+            raise ValueError("gain_db is outside the supported safe planning range")
+        if not -1.0 <= self.pan <= 1.0:
+            raise ValueError("pan must be between -1.0 and 1.0")
+        if self.duck_under_speech and self.kind != "bgm":
+            raise ValueError("only BGM tracks may be ducked under speech")
+
+
+@dataclass(frozen=True)
+class DuckingPolicy:
+    enabled: bool = True
+    attenuation_db: float = 8.0
+    attack_ms: int = 80
+    release_ms: int = 450
+
+    def __post_init__(self) -> None:
+        if not 0.0 <= self.attenuation_db <= 24.0:
+            raise ValueError("attenuation_db must be between 0 and 24")
+        if self.attack_ms < 0 or self.release_ms < 0:
+            raise ValueError("ducking attack/release must be non-negative")
+
+
+@dataclass(frozen=True)
+class MixPlan:
+    mix_id: str
+    timeline_duration_ms: int
+    tracks: tuple[MixTrack, ...]
+    ducking: DuckingPolicy = DuckingPolicy()
+    output_format: str = "wav"
+    sample_rate_hz: int = 48000
+
+    def __post_init__(self) -> None:
+        if not self.mix_id.strip():
+            raise ValueError("mix_id is required")
+        if self.timeline_duration_ms <= 0:
+            raise ValueError("timeline_duration_ms must be positive")
+        if not self.tracks:
+            raise ValueError("mix plan must contain at least one track")
+        if self.output_format not in {"wav", "flac"}:
+            raise ValueError("master output must be wav or flac")
+        if self.sample_rate_hz not in {22050, 24000, 44100, 48000}:
+            raise ValueError("unsupported master sample rate")
+        ids = [track.track_id for track in self.tracks]
+        if len(ids) != len(set(ids)):
+            raise ValueError("track_id values must be unique")
+        for track in self.tracks:
+            if track.start_ms + track.duration_ms > self.timeline_duration_ms:
+                raise ValueError(f"track {track.track_id} extends beyond the authoritative timeline")
+        if self.ducking.enabled and not any(
+            track.kind == "bgm" and track.duck_under_speech for track in self.tracks
+        ):
+            raise ValueError("ducking is enabled but no BGM track is marked for speech ducking")
+
+
+@dataclass(frozen=True)
+class MasterArtifact:
+    path: Path
+    mix_id: str
+    duration_ms: int
+    sample_rate_hz: int
+    format: str
+    qc_status: str
+    qc_note: Optional[str] = None
+
+    def __post_init__(self) -> None:
+        if not self.path.is_absolute() or not self.mix_id:
+            raise ValueError("absolute master path and mix_id are required")
+        if self.duration_ms <= 0 or self.sample_rate_hz <= 0:
+            raise ValueError("master duration and sample rate must be positive")
+        if self.format not in {"wav", "flac"}:
+            raise ValueError("master format must be wav or flac")
+        if self.qc_status not in {"pending", "approved", "rejected"}:
+            raise ValueError("qc_status must be pending, approved, or rejected")
+        if self.qc_status == "approved" and not (self.qc_note and self.qc_note.strip()):
+            raise ValueError("approved master requires a QC review note")
+
+
+def validate_master_artifact(plan: MixPlan, artifact: MasterArtifact) -> None:
+    """Ensure a rendered master is tied to the requested plan and export settings."""
+    if artifact.mix_id != plan.mix_id:
+        raise ValueError("master mix_id does not match plan")
+    if artifact.duration_ms != plan.timeline_duration_ms:
+        raise ValueError("master duration does not match authoritative timeline")
+    if artifact.sample_rate_hz != plan.sample_rate_hz or artifact.format != plan.output_format:
+        raise ValueError("master export settings do not match plan")
+    if artifact.qc_status != "approved":
+        raise ValueError("master cannot be handed off before QC approval")
