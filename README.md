@@ -3,12 +3,12 @@
 ## Five governing rules
 
 1. Study candidate methods as inspiration and implement an original architecture.
-2. Candidates are reference-only: no integration, dependencies, forks, vendoring, copying or shipping candidate code/models/weights/packages/adapters.
+2. Candidate research remains reference-only except the user's explicit Phase 1 approval of Mithi v2 Flash as the sole runtime model; no other candidate code/models/weights/packages/adapters may be integrated, forked, vendored, copied or shipped.
 3. The entire SpeechMason architecture—not merely its speech-generation step—must be strictly local CPU-based. Design every component and dependency for local CPU execution; no cloud runtime, hosted processing, remote inference or GPU requirement.
 4. Speech generation must run strictly locally on CPU. No hosted TTS APIs, cloud inference or external speech-generation services. Keep the implementation lightweight, reproducible, Android-practical and GitHub Actions CPU-friendly.
 5. Pause and ask the user about material blockers, trade-offs, unclear requirements and licensing concerns. Report verifiable per-repository and overall progress with milestone notes; percentages are not time estimates.
 
-Candidate lists remain preserved as REFERENCE ONLY. ARCHITECTURE.md must stay synchronized with this locked README.
+All unselected candidate lists remain REFERENCE ONLY. Mithi v2 Flash is the explicitly approved Phase 1 runtime exception. ARCHITECTURE.md must stay synchronized with this locked README.
 
 ## Purpose and ownership
 
@@ -66,7 +66,7 @@ A voice that fails pronunciation review must not be marked as passed or producti
 
 1. Validate the approved request, Hindi/Devanagari input, speaker, approved expression controls and timeline.
 2. Preserve dialogue exactly and prepare pronunciation without changing wording.
-3. Resolve one of the six approved voice profiles.
+3. Resolve one of the six role slots and its explicitly assigned Mithi profile from the ten-profile registry; keep that profile fixed for the entire video.
 4. Apply only the expression controls allowed for that voice group.
 5. Generate speech through an independently implemented, strictly local CPU-based speech-generation engine. No hosted or cloud speech generation.
 6. Verify pronunciation, dialogue fidelity, voice consistency and audio integrity through technical checks and human listening.
@@ -78,7 +78,7 @@ Suggested modules: request validation, text integrity, Hindi frontend, pronuncia
 
 ## Candidate research pool — reference only
 
-Preserve and study: Indic Tiny TTS Hindi, Laghu TTS, Mithi Tiny, Tiny Voca Indic, Maya 2 Native, Mithi v1 Flash, Mithi v2 Flash, Mithi v1 Edge, IndicVoice-82M, MOSS-TTS v1.5 and MOSS-TTS-Local-Transformer-v1.5. None is approved as a runtime integration. Evaluate pronunciation, naturalness, CPU feasibility, runtime, hardware and exact licensing as research only. Any chosen implementation must independently satisfy the strict local CPU requirement.
+Preserve and study: Indic Tiny TTS Hindi, Laghu TTS, Mithi Tiny, Tiny Voca Indic, Maya 2 Native, Mithi v1 Flash, Mithi v1 Edge, IndicVoice-82M, MOSS-TTS v1.5 and MOSS-TTS-Local-Transformer-v1.5. Mithi v2 Flash is separately selected below as the sole approved runtime. None is approved as a runtime integration. Evaluate pronunciation, naturalness, CPU feasibility, runtime, hardware and exact licensing as research only. Any chosen implementation must independently satisfy the strict local CPU requirement.
 
 ## Handoff and quality gates
 
@@ -92,9 +92,19 @@ A successful generation call or valid WAV is not production proof. Production ap
 
 ## Verified repository status
 
-The phase-1-foundation branch contains the initial request/voice contracts, Hindi Devanagari validation, mandatory pronunciation-suite constants, and a bounded-memory PCM16 WAV timeline mixer. The mixer supports timeline placement, mono/stereo input, per-track gain and fades, dialogue-aware BGM ducking, source SHA-256 verification, stereo WAV export, technical QC reporting, and an explicit human-listening approval gate. It currently requires source WAV files to match the master sample rate and rejects FLAC rather than mislabelling WAV output. The mixer tests and existing contract suite passed in GitHub Actions (44 tests). The default master sample rate is aligned to the shared 24 kHz PCM16 handoff baseline; callers may select another supported rate only when every source matches it.
+The phase-1-foundation branch now includes the immutable Hindi/Devanagari dialogue contracts, six role slots, ten Mithi voice profiles with role-gender validation, fixed per-video voice/expression consistency validation, a preliminary non-destructive Hindi frontend, and the bounded-memory PCM16 timeline mixer. The mixer supports timeline placement, mono/stereo input, gain/fades, dialogue-aware BGM ducking, source SHA-256 checks, stereo WAV export, technical QC, and a separate human-listening approval gate. Source WAVs must match the master sample rate; FLAC and implicit resampling remain disabled.
 
-A preliminary non-destructive Hindi frontend now tokenizes Devanagari and maps common graphemes, nukta forms, aspirated consonants and selected conjuncts to explicit phone symbols; it is a starter G2P layer, not a complete pronunciation model or speech synthesizer. This is a real DSP/mixing and frontend milestone, not a speech-generation milestone: no Hindi speech engine or production voice-generation output is implemented or approved yet. Strict local CPU-based speech generation and the narrowed expression scope remain implementation requirements, not completed features.
+### Selected Phase 1 speech runtime: Mithi v2 Flash
+
+- Approved model: `Oomni/mithi-v2-flash`, pinned to immutable revision `0b13bfeb47bf1b5c71f5130f9733568d8c59f74d`.
+- Runtime: strict local CPU inference; GitHub Actions standard CPU runner; no hosted inference/API or GPU.
+- Ten registered profiles: Satvik, Anirban, Nakul, Vasant, Siddhant, Charvi, Ahana, Vaidehi, Malini and Jahnavi; five male and five female.
+- Output: mono PCM16 WAV at 24 kHz. Model weights are downloaded to runner-local temporary cache and are not stored in StorageMason-TS or ResourceMason-TS.
+- MithiSpeechEngine is connected to the SpeechEngine contract. It records the fixed voice profile in each artifact and implements script pauses plus PCM fade-in/fade-out. It rejects unsupported dynamic tone or pacing requests rather than pretending to apply them.
+- The CPU smoke workflow generated and hash-verified all ten real Hindi WAV samples (GitHub Actions run #7, 2027-01-02). The output is a generation milestone, not a pronunciation or production-quality approval.
+- Model license is Apache-2.0. Runtime dependency notices are recorded in THIRD_PARTY_NOTICES.md; some dependencies have GPL/LGPL-family licenses, so any future bundled distribution needs a separate compliance review.
+
+The voice-to-expression mapping and all ten voices' pronunciation/naturalness still require human listening review. That evaluation is intentionally deferred until the code/adapters are complete. No voice is production-approved yet.
 
 **Phase 1: Hindi / Devanagari / six voice slots / strictly local CPU speech generation / limited approved expressions / mandatory pronunciation accuracy.**
 
