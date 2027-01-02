@@ -191,7 +191,7 @@ The final package includes approved dialogue stems, approved SFX/BGM inputs, mix
 - `mithi_adapter.py` loads the pinned upstream Mithi runtime from a temporary local snapshot and forces CPU inference.
 - `mithi_acquisition.py` downloads the immutable Mithi v2 Flash revision `0b13bfeb47bf1b5c71f5130f9733568d8c59f74d`; weights remain in runner-local temporary cache.
 - Ten Mithi profiles are registered (five male, five female) and checked against the six role slots. Director validation prevents profile or expression switching within a video.
-- `mithi_engine.py` implements the SpeechEngine boundary, records the selected voice profile in SpeechArtifact, exports mono PCM16 24 kHz WAV, and applies script pauses/fades. It rejects unsupported dynamic tone and pacing requests rather than claiming false support.
+- `mithi_engine.py` implements the SpeechEngine boundary, records the selected voice profile and output WAV SHA-256 in SpeechArtifact, verifies output bytes before returning, exports mono PCM16 24 kHz WAV, and applies script pauses/fades. It rejects unsupported dynamic tone and pacing requests rather than claiming false support.
 - The actual GitHub Actions CPU smoke run #7 generated ten real Hindi WAV files; all ten passed format, non-empty signal, and SHA-256 manifest checks. The contract suite including MithiSpeechEngine tests passed.
 - Pronunciation, naturalness, and voice-to-expression mapping remain pending human review. No Mithi profile is production-approved yet.
 - The bounded-memory mixer remains a separate final-master component with timeline placement, fades, ducking, source-hash verification, technical QC and human approval gate.
