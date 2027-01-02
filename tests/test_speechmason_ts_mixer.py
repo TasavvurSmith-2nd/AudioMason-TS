@@ -90,6 +90,30 @@ class SpeechMixerTests(unittest.TestCase):
             inside_level = abs(struct.unpack("<h", inside[:2])[0])
             self.assertGreater(outside_level, inside_level * 3)
 
+    def test_per_track_fades_are_applied(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "fade.wav"
+            make_wav(source, [12000] * RATE)
+            item = track(source, "fade", "sfx", 0, 1000)
+            from dataclasses import replace
+            item = replace(item, fade_in_ms=200, fade_out_ms=200)
+            plan = MixPlan(
+                mix_id="fades", timeline_duration_ms=1000, tracks=(item,),
+                ducking=DuckingPolicy(enabled=False), sample_rate_hz=RATE,
+            )
+            artifact, _ = render_mix(plan, root / "faded.wav")
+            import struct
+            with wave.open(str(artifact.path), "rb") as rendered:
+                rendered.setpos(0)
+                first = abs(struct.unpack("<h", rendered.readframes(1)[:2])[0])
+                rendered.setpos(RATE // 2)
+                middle = abs(struct.unpack("<h", rendered.readframes(1)[:2])[0])
+                rendered.setpos(RATE - 1)
+                last = abs(struct.unpack("<h", rendered.readframes(1)[:2])[0])
+            self.assertLess(first, middle)
+            self.assertLess(last, middle)
+
     def test_source_hash_mismatch_is_rejected(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
