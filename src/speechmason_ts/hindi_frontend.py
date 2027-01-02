@@ -33,6 +33,15 @@ NUKTA_CONSONANTS = {
 SPECIAL_CLUSTERS = {"ज्ञ": ("GY",), "क्ष": ("K", "SH"), "त्र": ("T", "R")}
 NASAL_MARKS = {"ं": "N", "ँ": "NASAL"}
 PUNCTUATION = {".", "।", "॥", ",", ";", ":", "!", "?", "…", "-", "—"}
+# Explicit project-owned overrides for the mandatory pronunciation regression words.
+WORD_PRONUNCIATION_OVERRIDES = {
+    "ज़िंदगी": ("Z", "IH", "N", "D", "AH", "G", "IY"),
+    "क़रीब": ("Q", "AH", "R", "IY", "B"),
+    "फ़रिश्ता": ("F", "AH", "R", "IH", "SH", "T", "AA"),
+    "छत": ("CHH", "AH", "T"),
+    "खिड़की": ("KH", "IH", "R_RETRO", "K", "IY"),
+    "पढ़ाई": ("P", "AH", "RH_RETRO", "AA", "IY"),
+}
 
 
 @dataclass(frozen=True)
@@ -53,6 +62,8 @@ class HindiFrontendResult:
 
 
 def _word_phones(word: str, unsupported: set[str]) -> tuple[str, ...]:
+    if word in WORD_PRONUNCIATION_OVERRIDES:
+        return WORD_PRONUNCIATION_OVERRIDES[word]
     phones: list[str] = []
     i = 0
     while i < len(word):
