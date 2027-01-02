@@ -61,6 +61,7 @@ def parse_director_instruction(payload: dict[str, Any]) -> DirectorSpeechJob:
 
     requests: list[SpeechRequest] = []
     seen: set[str] = set()
+    voice_by_slot: dict[VoiceSlot, str] = {}
     for item in lines:
         if not isinstance(item, dict):
             raise ValueError("each line must be an object")
@@ -72,6 +73,7 @@ def parse_director_instruction(payload: dict[str, Any]) -> DirectorSpeechJob:
         if not isinstance(delivery_data, dict):
             raise ValueError("delivery must be an object")
         delivery = DeliveryIntent(**delivery_data)
+        voice_profile = _required_text(item, "voice_profile")
         line = DialogueLine(
             line_id=line_id,
             scene_id=_required_text(item, "scene_id"),
@@ -82,12 +84,15 @@ def parse_director_instruction(payload: dict[str, Any]) -> DirectorSpeechJob:
             delivery=delivery,
             language=item.get("language", "hi-IN"),
             is_narration=item.get("is_narration", False),
-            voice_profile=item.get("voice_profile"),
+            voice_profile=voice_profile,
         )
         if line.start_ms >= timeline_ms or (
             line.duration_ms is not None and line.start_ms + line.duration_ms > timeline_ms
         ):
             raise ValueError(f"line {line_id} falls outside the authoritative timeline")
+        previous_voice = voice_by_slot.setdefault(line.voice_slot, voice_profile)
+        if previous_voice != voice_profile:
+            raise ValueError(f"voice_profile for {line.voice_slot.value} cannot change within one video")
         requests.append(SpeechRequest(line, output_format, sample_rate))
 
     return DirectorSpeechJob(request_id, instruction_id, timeline_ms, tuple(requests))
