@@ -16,6 +16,12 @@ MITHI_VOICE_PROFILES = (
     "satvik", "anirban", "nakul", "vasant", "siddhant",
     "charvi", "ahana", "vaidehi", "malini", "jahnavi",
 )
+MITHI_VOICE_GENDERS = {
+    "satvik": "male", "anirban": "male", "nakul": "male",
+    "vasant": "male", "siddhant": "male",
+    "charvi": "female", "ahana": "female", "vaidehi": "female",
+    "malini": "female", "jahnavi": "female",
+}
 
 
 class VoiceSlot(str, Enum):
@@ -79,6 +85,12 @@ class DialogueLine:
             raise ValueError("is_narration must be a boolean")
         if self.voice_profile is not None and self.voice_profile not in MITHI_VOICE_PROFILES:
             raise ValueError("voice_profile must be one of the ten registered Mithi voices")
+        if self.voice_profile is not None:
+            expected_gender = "male" if self.voice_slot in {
+                VoiceSlot.CHARACTER_MALE_1, VoiceSlot.CHARACTER_MALE_2, VoiceSlot.NARRATOR_MALE
+            } else "female"
+            if MITHI_VOICE_GENDERS[self.voice_profile] != expected_gender:
+                raise ValueError(f"voice_profile gender does not match {self.voice_slot.value}")
         if self.voice_slot.is_narrator != self.is_narration:
             raise ValueError("narration must use a dedicated narrator slot; character lines must use character slots")
         if not self.text or not self.text.strip():
