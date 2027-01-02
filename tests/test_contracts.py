@@ -36,14 +36,38 @@ class AudioContractTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             DialogueLine("l1", "s1", "नमस्ते", VoiceSlot.CHARACTER_MALE_1, 0, language="ur")
 
-    def test_optional_elongation_must_match_source_text(self):
-        with self.assertRaises(ValueError):
-            DialogueLine("l1", "s1", "सागर", VoiceSlot.CHARACTER_MALE_1, 0,
-                         delivery=DeliveryIntent(elongate_text="समंदर"))
+    def test_negative_timing_is_rejected(self):
+        for field in ("pause_before_ms", "pause_after_ms", "fade_in_ms", "fade_out_ms"):
+            with self.assertRaises(ValueError):
+                DeliveryIntent(**{field: -1})
 
-    def test_negative_pause_is_rejected(self):
-        with self.assertRaises(ValueError):
-            DeliveryIntent(pause_after_ms=-1)
+    def test_character_and_narrator_controls_are_separated(self):
+        with self.assertRaisesRegex(ValueError, "narrator_tone"):
+            DialogueLine("c1", "s1", "नमस्ते।", VoiceSlot.CHARACTER_MALE_1, 0,
+                         delivery=DeliveryIntent(narrator_tone="soft_calm"))
+        with self.assertRaisesRegex(ValueError, "character_tone"):
+            DialogueLine("n1", "s1", "यह कहानी है।", VoiceSlot.NARRATOR_MALE, 0,
+                         is_narration=True, delivery=DeliveryIntent(character_tone="calm"))
+
+    def test_character_pause_and_fades_are_accepted(self):
+        line = DialogueLine("c1", "s1", "नमस्ते।", VoiceSlot.CHARACTER_MALE_1, 0,
+                            delivery=DeliveryIntent(character_tone="calm", pacing="slow",
+                                                    pause_after_ms=250, fade_in_ms=100, fade_out_ms=200))
+        self.assertEqual(line.delivery.pacing, "slow")
+
+    def test_narrator_accepts_only_narrator_style_and_pacing(self):
+        line = DialogueLine("n1", "s1", "यह कहानी है।", VoiceSlot.NARRATOR_MALE, 0,
+                            is_narration=True,
+                            delivery=DeliveryIntent(narrator_tone="soft_calm", pacing="fast"))
+        self.assertEqual(line.delivery.narrator_tone, "soft_calm")
+
+    def test_script_pauses_and_fades_are_character_only(self):
+        with self.assertRaisesRegex(ValueError, "pauses"):
+            DialogueLine("n1", "s1", "यह कहानी है।", VoiceSlot.NARRATOR_MALE, 0,
+                         is_narration=True, delivery=DeliveryIntent(pause_after_ms=100))
+        with self.assertRaisesRegex(ValueError, "fade"):
+            DialogueLine("n1", "s1", "यह कहानी है।", VoiceSlot.NARRATOR_MALE, 0,
+                         is_narration=True, delivery=DeliveryIntent(fade_in_ms=100))
 
     def test_source_hash_is_exact(self):
         self.assertNotEqual(dialogue_sha256("क़रीब"), dialogue_sha256("करीब"))
