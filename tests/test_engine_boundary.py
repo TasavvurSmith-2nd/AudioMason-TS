@@ -18,12 +18,19 @@ class SpeechBoundaryTests(unittest.TestCase):
                                frozenset({VoiceSlot.CHARACTER_MALE_1}),
                                frozenset(), False)
 
+    def test_capabilities_must_be_local_cpu(self):
+        for kwargs in ({"execution_device": "gpu"}, {"execution_location": "cloud"}):
+            with self.assertRaisesRegex(ValueError, "locally on CPU"):
+                SpeechCapabilities("demo", frozenset({"hi-IN"}),
+                                   frozenset({VoiceSlot.CHARACTER_MALE_1}),
+                                   frozenset(), True, **kwargs)
+
     def test_unsupported_delivery_controls_are_reported(self):
         caps = SpeechCapabilities("demo", frozenset({"hi-IN"}),
                                   frozenset({VoiceSlot.CHARACTER_MALE_1}),
-                                  frozenset({"whisper"}), True)
-        self.assertEqual(unsupported_controls(frozenset({"whisper", "stammer"}), caps),
-                         frozenset({"stammer"}))
+                                  frozenset({"calm", "pacing"}), True)
+        self.assertEqual(unsupported_controls(frozenset({"calm", "whisper"}), caps),
+                         frozenset({"whisper"}))
 
     def test_artifact_requires_digest_and_positive_duration(self):
         with self.assertRaises(ValueError):
