@@ -52,10 +52,11 @@ def _read_source(track: MixTrack, sample_rate_hz: int):
     if reader.getnchannels() not in (1, 2):
         reader.close()
         raise ValueError(f"track {track.track_id} must be mono or stereo")
-    if reader.getframerate() != sample_rate_hz:
+    actual_rate = reader.getframerate()
+    if actual_rate != sample_rate_hz:
         reader.close()
         raise ValueError(
-            f"track {track.track_id} sample rate {reader.getframerate()} does not "
+            f"track {track.track_id} sample rate {actual_rate} does not "
             f"match master rate {sample_rate_hz}; resampling is not implicit"
         )
     frames = reader.getnframes()
@@ -267,9 +268,20 @@ def render_mix(
 
 
 def approve_master_after_listening(
-    plan: MixPlan, artifact: MasterArtifact, review_note: str
+    plan: MixPlan,
+    artifact: MasterArtifact,
+    qc_report: MixQCReport,
+    review_note: str,
 ) -> MasterArtifact:
-    """Create an approved artifact only when an explicit listening note is supplied."""
+    """Approve only a technically passing render with an explicit listening note."""
+    if not qc_report.technical_passed:
+        raise ValueError("technical QC failed; master cannot be approved")
+    if qc_report.sample_rate_hz != plan.sample_rate_hz:
+        raise ValueError("QC sample rate does not match the mix plan")
+    if qc_report.total_frames != round(plan.timeline_duration_ms * plan.sample_rate_hz / 1000):
+        raise ValueError("QC frame count does not match the authoritative timeline")
+    if not artifact.path.is_file() or _sha256(artifact.path) != qc_report.output_sha256:
+        raise ValueError("QC report does not match the rendered master file")
     if not isinstance(review_note, str) or not review_note.strip():
         raise ValueError("a non-empty human listening review note is required")
     approved = MasterArtifact(
