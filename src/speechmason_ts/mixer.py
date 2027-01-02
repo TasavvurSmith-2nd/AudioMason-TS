@@ -180,6 +180,8 @@ def render_mix(
                     sample_count = overlap_frames * channels
                     samples = struct.unpack("<" + "h" * sample_count, raw)
                     gain = 10 ** (track.gain_db / 20)
+                    fade_in_frames = round(track.fade_in_ms * rate / 1000)
+                    fade_out_frames = round(track.fade_out_ms * rate / 1000)
 
                     if channels == 1:
                         pan_angle = (track.pan + 1.0) * math.pi / 4.0
@@ -191,7 +193,14 @@ def render_mix(
                     destination_offset = overlap_start - block_start
                     for index in range(overlap_frames):
                         absolute_frame = overlap_start + index
-                        duck_gain = 1.0
+                        source_frame = source_offset + index
+                        fade_gain = 1.0
+                        if fade_in_frames and source_frame < fade_in_frames:
+                            fade_gain *= min(1.0, (source_frame + 1) / fade_in_frames)
+                        if fade_out_frames and source_frame >= source_frames - fade_out_frames:
+                            fade_gain *= min(1.0, (source_frames - source_frame) / fade_out_frames)
+
+                        duck_gain = fade_gain
                         if (
                             plan.ducking.enabled
                             and track.kind == "bgm"
@@ -201,7 +210,7 @@ def render_mix(
                             env = _duck_envelope(
                                 absolute_frame, speech_intervals, attack_frames, release_frames
                             )
-                            duck_gain = 1.0 + (attenuation - 1.0) * env
+                            duck_gain *= 1.0 + (attenuation - 1.0) * env
 
                         if channels == 1:
                             sample = samples[index] * gain * duck_gain
