@@ -91,8 +91,9 @@ def _duck_envelope(frame: int, intervals, attack_frames: int, release_frames: in
     envelope = 0.0
     for start, end in intervals:
         if start <= frame < end:
-            value = 1.0 if attack_frames == 0 else min(1.0, (frame - start + 1) / attack_frames)
-            envelope = max(envelope, value)
+            # The attack ramp is deliberately completed before speech begins.
+            # Do not restart it at `start`, or the BGM level jumps back up.
+            envelope = 1.0
         elif attack_frames and start - attack_frames < frame < start:
             value = (frame - (start - attack_frames)) / attack_frames
             envelope = max(envelope, value)
