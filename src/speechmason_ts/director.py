@@ -82,6 +82,7 @@ def parse_director_instruction(payload: dict[str, Any]) -> DirectorSpeechJob:
             delivery=delivery,
             language=item.get("language", "hi-IN"),
             is_narration=item.get("is_narration", False),
+            voice_profile=item.get("voice_profile"),
         )
         if line.start_ms >= timeline_ms or (
             line.duration_ms is not None and line.start_ms + line.duration_ms > timeline_ms
