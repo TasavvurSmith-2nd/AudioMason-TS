@@ -94,7 +94,7 @@ A successful generation call or valid WAV is not production proof. Production ap
 
 ## Verified repository status
 
-The phase-1-foundation branch now includes the immutable Hindi/Devanagari dialogue contracts, six role slots, ten Mithi voice profiles with role-gender validation, fixed per-video voice/expression consistency validation, a preliminary non-destructive Hindi frontend, and the bounded-memory PCM16 timeline mixer. The mixer supports timeline placement, mono/stereo input, gain/fades, dialogue-aware BGM ducking, source SHA-256 checks, stereo WAV export, technical QC, and a separate human-listening approval gate. Source WAVs must match the master sample rate; FLAC and implicit resampling remain disabled.
+The phase-1-foundation branch now includes the immutable Hindi/Devanagari dialogue contracts, six role slots, ten Mithi voice profiles with role-gender validation, fixed per-video voice/expression consistency validation, a preliminary non-destructive Hindi frontend, and the bounded-memory PCM16 timeline mixer. The mixer supports timeline placement, mono/stereo input, gain/fades, dialogue-aware BGM ducking, source SHA-256 checks, stereo WAV export, technical QC (including a non-silence/-60 dBFS signal floor), and a separate human-listening approval gate. Source WAVs must match the master sample rate; FLAC and implicit resampling remain disabled.
 
 ### Selected Phase 1 speech runtime: Mithi v2 Flash
 
@@ -123,3 +123,6 @@ Preserve these research directions; none is approved for integration:
 - Additional Urdu comparison references from the earlier research list (Nawa-TTS, Indic-Speak and tiny-voca-urdu) remain historical research references only; they do not expand Phase 1 beyond Hindi.
 
 These names are retained for research traceability only. Do not integrate their code, models, weights, packages or APIs. Validate exact licensing, language coverage, CPU feasibility and capabilities before using any general idea in an independently written implementation.
+
+
+Latest verified CI run #53286684374 passed 73 tests, including regression coverage for continuous BGM ducking at speech onset and rejection of digitally silent master output.
