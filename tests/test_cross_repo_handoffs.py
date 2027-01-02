@@ -9,9 +9,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from speechmason_ts.mixing import (
-    bgm_artifact_to_mix_track,
-    sfx_artifact_to_mix_track,
-)
+    MixPlan,\n    bgm_artifact_to_mix_track,\n    sfx_artifact_to_mix_track,\n)
 
 
 class CrossRepositoryHandoffTests(unittest.TestCase):
@@ -92,6 +90,19 @@ class CrossRepositoryHandoffTests(unittest.TestCase):
             bgm_artifact_to_mix_track(self.bgm(contains_speech=True))
         with self.assertRaises(ValueError):
             bgm_artifact_to_mix_track(self.bgm(status="pending"))
+
+
+    def test_reviewed_sfx_and_bgm_tracks_form_a_valid_timed_mix_plan(self):
+        sfx_track = sfx_artifact_to_mix_track(self.sfx())
+        bgm_track = bgm_artifact_to_mix_track(self.bgm())
+        plan = MixPlan(
+            mix_id="stereo-integration-01",
+            timeline_duration_ms=15000,
+            tracks=(sfx_track, bgm_track),
+        )
+        self.assertEqual(plan.timeline_duration_ms, 15000)
+        self.assertEqual({track.kind for track in plan.tracks}, {"sfx", "bgm"})
+        self.assertTrue(next(track for track in plan.tracks if track.kind == "bgm").duck_under_speech)
 
     def test_both_handoffs_reject_tampered_audio_bytes(self):
         self.path.write_bytes(b"changed-after-review")
