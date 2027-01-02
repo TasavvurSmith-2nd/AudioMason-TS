@@ -6,7 +6,7 @@ This document is synchronized with the locked Phase 1 scope in README. It descri
 
 1. Study candidate methods only as inspiration for original design.
 2. Do not integrate any candidate or candidate-derived implementation.
-3. Keep development Android-phone and GitHub compatible: lightweight, CPU-first where feasible, reproducible tests, minimal setup, and GitHub Actions-friendly.
+3. The entire architecture must be strictly local CPU-based—not merely the speech-generation step. Every runtime component and dependency must execute locally on CPU; no cloud runtime, hosted processing, remote inference or GPU requirement. Keep it lightweight, reproducible, Android-practical and GitHub Actions CPU-friendly.
 4. Raise material blockers and decisions to the user; do not silently change locked requirements.
 5. Report evidence-based progress per repository and overall. Percentages represent verified milestones, not time estimates.
 
@@ -150,11 +150,15 @@ The current `phase-1-foundation` branch includes an original standard-library PC
 
 The renderer intentionally does not silently resample mismatched inputs or write a WAV file with a FLAC extension. Current source and master sample rates must match, and FLAC output is rejected until an explicitly approved encoder is implemented. The render remains `pending`; only a technically passing QC report plus a non-empty human listening-review note can create an approved master artifact. A green CI run verifies code behaviour, not listening quality.
 
+## Strictly local CPU architecture
+
+The complete SpeechMason architecture must operate locally on CPU. This applies to the speech engine and every supporting runtime component, processing stage, dependency, QC step, mixer, and asset-acquisition mechanism—not just to the final speech-generation call. Do not require cloud services, hosted APIs, remote inference, GPU acceleration, or a continuously available external runtime. External sources may be used only for approved asset acquisition where applicable; the actual processing and execution must remain local. Any proposed dependency or design that violates this rule is out of scope unless the user explicitly changes the requirement.
+
 ## Speech-engine boundary and asset acquisition
 
 Natural, intelligible Hindi speech with the required pronunciation and expressive range is a real engineering requirement, not something a procedural tone/formant demo can satisfy. The speech engine remains a replaceable boundary while original approaches are researched and measured. Candidate backends are not integrated by this architecture document.
 
-SpeechMason must own its voice-asset acquisition path: generate voice assets through an independently implemented and approved AI generation route and/or acquire assets from approved external sources where applicable. Each route needs explicit rights, provenance, reproducibility, and cleanup rules. Do not put audio assets or model weights in StorageMason-TS. Use temporary bounded caching and clean temporary files after packaging or failure.
+SpeechMason must own its voice-asset acquisition path: generate voice assets through an independently implemented and approved AI generation route that runs locally on CPU and/or acquire assets from approved external sources where applicable. Downloading an approved asset does not permit cloud-based processing or remote inference. Each route needs explicit rights, provenance, reproducibility, and cleanup rules. Do not put audio assets or model weights in StorageMason-TS. Use temporary bounded caching and clean temporary files after packaging or failure.
 
 Do not select a speech backend or promise quality until the user has reviewed material tradeoffs and the route has demonstrated real Hindi output on the mandatory test suite.
 
@@ -171,8 +175,8 @@ The final package includes approved dialogue stems, approved SFX/BGM inputs, mix
 1. Lock and test request, immutable-text, six-slot voice, Hindi/Devanagari, and timeline contracts.
 2. Implement the pronunciation suite and non-destructive Hindi frontend.
 3. Implement delivery-intent contracts and capability validation.
-4. Research original speech-generation routes; present material tradeoffs before choosing one.
-5. Implement only the approved generation path and validate real output on CPU/resource constraints.
+4. Research original speech-generation routes that satisfy the strict local CPU-only architecture; present material tradeoffs before choosing one.
+5. Implement only the approved local CPU generation path and validate real output within CPU/resource constraints.
 6. Add measured alignment, speech QC, and human listening review.
 7. Complete and verify the bounded-memory WAV mixer, timeline placement, fades, dialogue-aware ducking, technical QC, and explicit human-listening approval gate. Extend format handling, manifests, and downstream handoff only through separately verified implementation.
 
@@ -185,6 +189,7 @@ The final package includes approved dialogue stems, approved SFX/BGM inputs, mix
 - Delivery controls are capability-checked; unsupported controls are reported honestly.
 - Horror delivery supports dynamic speed, pitch, whisper, urgency, and silence; elongation remains optional.
 - Only actual measured audio and alignment evidence are reported.
+- The complete runtime architecture executes locally on CPU, with no cloud/hosted processing, remote inference or GPU requirement.
 - No candidate implementation, package, model, API, voice, or asset is integrated.
 - Audio assets/model weights are not stored in StorageMason-TS.
 - Production approval requires human listening, not merely passing CI.
