@@ -36,16 +36,16 @@ class MixingContractTests(unittest.TestCase):
 
     def test_master_must_match_plan_and_pass_qc(self):
         artifact = MasterArtifact(Path("/tmp/master.wav"), "mix-1", 10000,
-                                  48000, "wav", "approved", "QC reviewed")
+                                  24000, "wav", "approved", "QC reviewed")
         validate_master_artifact(self.plan, artifact)
         pending = MasterArtifact(Path("/tmp/master.wav"), "mix-1", 10000,
-                                 48000, "wav", "pending")
+                                 24000, "wav", "pending")
         with self.assertRaisesRegex(ValueError, "QC approval"):
             validate_master_artifact(self.plan, pending)
 
     def test_master_duration_must_match_timeline(self):
         artifact = MasterArtifact(Path("/tmp/master.wav"), "mix-1", 9000,
-                                  48000, "wav", "approved", "QC reviewed")
+                                  24000, "wav", "approved", "QC reviewed")
         with self.assertRaisesRegex(ValueError, "duration"):
             validate_master_artifact(self.plan, artifact)
 
