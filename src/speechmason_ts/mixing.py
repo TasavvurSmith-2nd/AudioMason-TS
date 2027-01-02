@@ -28,6 +28,7 @@ class MixTrack:
     source_engine_id: Optional[str] = None
     source_asset_id: Optional[str] = None
     source_license_or_permission: Optional[str] = None
+    source_asset_sha256: Optional[str] = None
 
     def __post_init__(self) -> None:
         for name in ("track_id", "scene_id", "source_repository"):
@@ -58,6 +59,10 @@ class MixTrack:
             value = getattr(self, name)
             if value is not None and (not isinstance(value, str) or not value.strip()):
                 raise ValueError(f"{name} must be omitted or contain non-empty text")
+        if self.source_asset_sha256 is not None and not re.fullmatch(
+            r"[0-9a-fA-F]{64}", self.source_asset_sha256
+        ):
+            raise ValueError("source_asset_sha256 must be a SHA-256 digest")
 
 
 def speech_artifact_to_mix_track(
@@ -93,6 +98,7 @@ def speech_artifact_to_mix_track(
         fade_out_ms=fade_out_ms,
         source_engine_id=artifact.engine_id,
         source_asset_id=f"speech-{artifact.line_id}-{artifact.output_sha256[:12]}",
+        source_asset_sha256=artifact.output_sha256,
     )
 
 
@@ -230,6 +236,9 @@ def sfx_artifact_to_mix_track(
     engine_id = getattr(artifact, "engine_id", None)
     asset_id = getattr(provenance, "asset_id", None)
     license_text = getattr(provenance, "license_or_permission", None)
+    source_asset_hash = getattr(artifact, "source_asset_sha256", digest)
+    if not isinstance(source_asset_hash, str) or not re.fullmatch(r"[0-9a-fA-F]{64}", source_asset_hash):
+        raise ValueError("SFX handoff must preserve the original source asset SHA-256")
     start_ms = getattr(artifact, "start_ms", None)
     duration_ms = getattr(artifact, "duration_ms", None)
     if not all((isinstance(event_id, str) and event_id.strip(),
@@ -253,6 +262,7 @@ def sfx_artifact_to_mix_track(
         source_engine_id=engine_id,
         source_asset_id=asset_id,
         source_license_or_permission=license_text,
+        source_asset_sha256=source_asset_hash,
     )
 
 
@@ -282,6 +292,9 @@ def bgm_artifact_to_mix_track(
     engine_id = getattr(artifact, "engine_id", None)
     asset_id = getattr(provenance, "asset_id", None)
     license_text = getattr(provenance, "license_or_permission", None)
+    source_asset_hash = getattr(artifact, "source_asset_sha256", digest)
+    if not isinstance(source_asset_hash, str) or not re.fullmatch(r"[0-9a-fA-F]{64}", source_asset_hash):
+        raise ValueError("BGM handoff must preserve the original source asset SHA-256")
     start_ms = getattr(artifact, "start_ms", None)
     duration_ms = getattr(artifact, "duration_ms", None)
     if not all((isinstance(cue_id, str) and cue_id.strip(),
@@ -306,4 +319,5 @@ def bgm_artifact_to_mix_track(
         source_engine_id=engine_id,
         source_asset_id=asset_id,
         source_license_or_permission=license_text,
+        source_asset_sha256=source_asset_hash,
     )
