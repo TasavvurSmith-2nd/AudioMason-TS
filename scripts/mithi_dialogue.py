@@ -23,7 +23,7 @@ from speechmason_ts.mithi_engine import MithiSpeechEngine
 
 
 MALE_VOICES = {"satvik", "anirban", "nakul", "vasant", "siddhant"}
-DEVANAGARI_RE = re.compile(r"[\\u0900-\\u097F]")
+DEVANAGARI_RE = re.compile("[ऀ-ॿ]")
 
 
 def main() -> None:
