@@ -87,6 +87,23 @@ class MithiSpeechEngineTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "does not support"):
                 engine.synthesize(SpeechRequest(slow))
 
+    def test_engine_rejects_non_mono_or_non_pcm16_adapter_output(self):
+        class WrongFormatAdapter(FakeAdapter):
+            def save_wav(self, text, voice, path):
+                path = Path(path)
+                with wave.open(str(path), "wb") as wav:
+                    wav.setnchannels(2)
+                    wav.setsampwidth(2)
+                    wav.setframerate(SAMPLE_RATE_HZ)
+                    wav.writeframes(b"\\x10\\x10\\x10\\x10" * (SAMPLE_RATE_HZ // 4))
+                return path
+
+        with tempfile.TemporaryDirectory() as tmp:
+            engine = MithiSpeechEngine(WrongFormatAdapter(), Path(tmp))
+            with self.assertRaisesRegex(RuntimeError, "mono PCM16"):
+                engine.synthesize(SpeechRequest(self.line()))
+            self.assertEqual(list(Path(tmp).glob("*.wav")), [])
+
     def test_engine_rejects_unsupported_sample_rate_and_flac(self):
         with tempfile.TemporaryDirectory() as tmp:
             engine = MithiSpeechEngine(FakeAdapter(), Path(tmp))
