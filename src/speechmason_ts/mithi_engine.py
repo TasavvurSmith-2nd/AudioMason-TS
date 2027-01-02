@@ -125,6 +125,10 @@ class MithiSpeechEngine:
                 target.unlink(missing_ok=True)
                 raise RuntimeError("Mithi WAV metadata does not match the SpeechMason contract")
             duration_ms = round(wav.getnframes() * 1000 / wav.getframerate())
+        output_digest = hashlib.sha256()
+        with target.open("rb") as handle:
+            for block in iter(lambda: handle.read(1024 * 1024), b""):
+                output_digest.update(block)
         artifact = SpeechArtifact(
             path=target,
             engine_id=self.engine_id,
@@ -133,6 +137,7 @@ class MithiSpeechEngine:
             sample_rate_hz=request.sample_rate_hz,
             duration_ms=duration_ms,
             applied_controls=applied,
+            output_sha256=output_digest.hexdigest(),
             voice_profile=line.voice_profile,
         )
         validate_speech_artifact(request, artifact, self.capabilities)
