@@ -12,7 +12,7 @@ import unicodedata
 from typing import Optional
 
 
-class VoiceSlot(str, Enum):
+MITHI_VOICE_PROFILES = (\n    "satvik", "anirban", "nakul", "vasant", "siddhant",\n    "charvi", "ahana", "vaidehi", "malini", "jahnavi",\n)\n\n\nclass VoiceSlot(str, Enum):
     CHARACTER_MALE_1 = "character_male_1"
     CHARACTER_MALE_2 = "character_male_2"
     CHARACTER_FEMALE_1 = "character_female_1"
