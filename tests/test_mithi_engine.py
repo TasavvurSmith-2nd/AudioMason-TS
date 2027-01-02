@@ -7,7 +7,7 @@ import wave
 from pathlib import Path
 
 from src.speechmason_ts.contracts import DeliveryIntent, DialogueLine, VoiceSlot
-from src.speechmason_ts.engine import SpeechRequest, validate_speech_artifact
+from src.speechmason_ts.engine import SpeechArtifact, SpeechRequest, validate_speech_artifact
 from src.speechmason_ts.mithi_engine import MithiSpeechEngine
 from src.speechmason_ts.mithi_adapter import SAMPLE_RATE_HZ
 
@@ -158,6 +158,30 @@ class MithiSpeechEngineTests(unittest.TestCase):
             )
             with self.assertRaisesRegex(ValueError, "explicit fixed Mithi voice_profile"):
                 engine.synthesize(SpeechRequest(line))
+
+    def test_generic_artifact_validator_checks_pcm_wav_metadata_even_with_valid_hash(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "stereo.wav"
+            with wave.open(str(path), "wb") as wav:
+                wav.setnchannels(2)
+                wav.setsampwidth(2)
+                wav.setframerate(SAMPLE_RATE_HZ)
+                wav.writeframes(b"\\x01\\x00\\x01\\x00" * (SAMPLE_RATE_HZ // 4))
+            digest = hashlib.sha256(path.read_bytes()).hexdigest()
+            line = self.line()
+            request = SpeechRequest(line)
+            artifact = SpeechArtifact(
+                path=path, engine_id="mithi-v2-flash-local-cpu",
+                voice_slot=line.voice_slot, line_id=line.line_id, scene_id=line.scene_id,
+                start_ms=line.start_ms, source_text_sha256=__import__(
+                    "src.speechmason_ts.contracts", fromlist=["dialogue_sha256"]
+                ).dialogue_sha256(line.text),
+                sample_rate_hz=SAMPLE_RATE_HZ, duration_ms=250,
+                applied_controls=frozenset(), output_sha256=digest,
+                voice_profile=line.voice_profile,
+            )
+            with self.assertRaisesRegex(ValueError, "mono PCM16"):
+                validate_speech_artifact(request, artifact, MithiSpeechEngine(FakeAdapter(), Path(tmp)).capabilities)
 
 
 if __name__ == "__main__":
