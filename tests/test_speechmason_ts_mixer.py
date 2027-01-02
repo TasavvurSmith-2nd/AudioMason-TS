@@ -187,28 +187,28 @@ class SpeechMixerTests(unittest.TestCase):
             sfx_digest = hashlib.sha256(sfx.read_bytes()).hexdigest()
             bgm_digest = hashlib.sha256(bgm.read_bytes()).hexdigest()
             speech_track = speech_artifact_to_mix_track(SimpleNamespace(
-                path=speech, line_id="line-01", scene_id="scene-01",
+                path=speech, engine_id="mithi-v2-flash-local-cpu", line_id="line-01", scene_id="scene-01",
                 start_ms=250, duration_ms=500, output_sha256=speech_digest,
             ))
             sfx_track = sfx_artifact_to_mix_track(SimpleNamespace(
-                path=sfx, event_id="impact-01", scene_id="scene-01",
+                path=sfx, engine_id="sfx-procedural-cpu-v1", event_id="impact-01", scene_id="scene-01",
                 start_ms=900, duration_ms=200,
                 review=SimpleNamespace(
                     status="approved", reviewer_note="Reviewed SFX draft.",
                     event_matches=True, naturalness_acceptable=True,
                     unwanted_artifacts=False,
                 ),
-                provenance=SimpleNamespace(content_sha256=sfx_digest),
+                provenance=SimpleNamespace(content_sha256=sfx_digest, asset_id="sfx-impact-asset", license_or_permission="Original procedural synthesis."),
             ))
             bgm_track = bgm_artifact_to_mix_track(SimpleNamespace(
-                path=bgm, cue_id="main-cue", scene_id="scene-01",
+                path=bgm, engine_id="bgm-procedural-cpu-v1", cue_id="main-cue", scene_id="scene-01",
                 start_ms=0, duration_ms=2000,
                 review=SimpleNamespace(
                     status="approved", reviewer_note="Reviewed instrumental draft.",
                     contains_vocals=False, contains_lyrics=False,
                     contains_speech=False, contains_sfx=False,
                 ),
-                provenance=SimpleNamespace(content_sha256=bgm_digest),
+                provenance=SimpleNamespace(content_sha256=bgm_digest, asset_id="bgm-main-asset", license_or_permission="Original procedural synthesis."),
             ))
             plan = MixPlan(
                 mix_id="stereo-three-engine-render",
