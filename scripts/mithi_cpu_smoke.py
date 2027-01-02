@@ -6,10 +6,15 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import sys
 import wave
 
-from src.speechmason_ts.mithi_acquisition import acquire_mithi_snapshot
-from src.speechmason_ts.mithi_adapter import MithiAdapter, MithiRuntimeConfig, MithiVoice, SAMPLE_RATE_HZ
+# The script is executed by path from the repository root; expose the src-layout
+# package explicitly instead of importing a non-existent top-level "src" package.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+
+from speechmason_ts.mithi_acquisition import acquire_mithi_snapshot
+from speechmason_ts.mithi_adapter import MithiAdapter, MithiRuntimeConfig, MithiVoice, SAMPLE_RATE_HZ
 
 
 TEXT = "नमस्ते। यह एक परीक्षण वाक्य है।"
