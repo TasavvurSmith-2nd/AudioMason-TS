@@ -28,6 +28,23 @@ class DirectorSpeechIntakeTests(unittest.TestCase):
         self.assertEqual(len(job.requests), 1)
         self.assertEqual(job.requests[0].line.voice_slot.value, "narrator_female")
         self.assertEqual(job.requests[0].line.voice_profile, "jahnavi")
+        self.assertEqual(job.requests[0].line.voice_profile, "jahnavi")
+
+    def test_rejects_voice_switch_for_same_role_within_video(self):
+        data = packet()
+        second = dict(data["lines"][0])
+        second["line_id"] = "line-2"
+        second["start_ms"] = 2500
+        second["voice_profile"] = "vaidehi"
+        data["lines"].append(second)
+        with self.assertRaisesRegex(ValueError, "cannot change within one video"):
+            parse_director_instruction(data)
+
+    def test_rejects_missing_voice_profile(self):
+        data = packet()
+        del data["lines"][0]["voice_profile"]
+        with self.assertRaisesRegex(ValueError, "voice_profile is required"):
+            parse_director_instruction(data)
 
     def test_rejects_unapproved_instruction(self):
         data = packet()
