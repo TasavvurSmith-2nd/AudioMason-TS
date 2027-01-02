@@ -8,7 +8,7 @@ from src.speechmason_ts.mixing import (
     DuckingPolicy, MixPlan, MixTrack, validate_master_artifact
 )
 from src.speechmason_ts.mixer import (
-    approve_master_after_listening, render_mix
+    _duck_envelope, approve_master_after_listening, render_mix
 )
 
 
@@ -40,6 +40,16 @@ def track(path, track_id, kind, start_ms, duration_ms, *, duck=False):
 
 
 class SpeechMixerTests(unittest.TestCase):
+    def test_ducking_attack_is_continuous_at_speech_start(self):
+        start, end = 1000, 3000
+        attack, release = 100, 200
+        self.assertEqual(_duck_envelope(start - attack, ((start, end),), attack, release), 0.0)
+        self.assertAlmostEqual(_duck_envelope(start - 1, ((start, end),), attack, release), 0.99)
+        self.assertEqual(_duck_envelope(start, ((start, end),), attack, release), 1.0)
+        self.assertEqual(_duck_envelope(end - 1, ((start, end),), attack, release), 1.0)
+        self.assertAlmostEqual(_duck_envelope(end + release - 1, ((start, end),), attack, release), 1 / release)
+        self.assertEqual(_duck_envelope(end + release, ((start, end),), attack, release), 0.0)
+
     def test_timeline_placement_and_stereo_export(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
