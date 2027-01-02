@@ -34,7 +34,7 @@ class SpeechBoundaryTests(unittest.TestCase):
 
     def test_artifact_requires_digest_and_positive_duration(self):
         with self.assertRaises(ValueError):
-            SpeechArtifact(Path("voice.wav"), "demo", VoiceSlot.CHARACTER_MALE_1,
+            SpeechArtifact(Path("voice.wav"), "demo", VoiceSlot.CHARACTER_MALE_1, "line-1", "scene-1", 0,
                            "bad", 24000, 1000, frozenset(), "0" * 64)
 
 
