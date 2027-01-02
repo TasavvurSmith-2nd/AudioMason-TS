@@ -1,4 +1,4 @@
-"""Replaceable speech-engine boundary; contains no model adapter."""
+"""Replaceable speech-engine boundary; no model adapter is bundled."""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -16,6 +16,8 @@ class SpeechCapabilities:
     delivery_controls: frozenset[str]
     supports_exact_text_input: bool
     supports_reference_voice: bool = False
+    execution_device: str = "cpu"
+    execution_location: str = "local"
 
     def __post_init__(self) -> None:
         if not self.engine_id.strip():
@@ -26,6 +28,8 @@ class SpeechCapabilities:
             raise ValueError("at least one voice slot must be declared")
         if not self.supports_exact_text_input:
             raise ValueError("speech engine must accept exact source text")
+        if self.execution_device != "cpu" or self.execution_location != "local":
+            raise ValueError("SpeechMason engines must execute locally on CPU")
 
 
 @dataclass(frozen=True)
@@ -69,21 +73,22 @@ class SpeechEngine(Protocol):
 
 
 def requested_delivery_controls(line: DialogueLine) -> frozenset[str]:
-    """Translate non-default delivery intent into explicit capability names."""
+    """Return only explicitly requested controls from the locked Phase 1 scope."""
     intent = line.delivery
-    controls = {
-        name for name in ("confidence", "whisper", "cough", "whistle", "stammer",
-                          "suppressed", "heavy_deep")
-        if getattr(intent, name)
-    }
-    if intent.pitch is not None:
-        controls.add("pitch")
-    if intent.rate is not None:
-        controls.add("rate")
-    if intent.pause_after_ms > 0 or intent.pause_kind is not None:
-        controls.add("pause")
-    if intent.elongate_text is not None:
-        controls.add("elongation")
+    controls: set[str] = set()
+    if line.is_narration:
+        style = intent.narrator_tone or "crisp_confident"
+        controls.add(style)
+    elif intent.character_tone == "calm":
+        controls.add("calm")
+    if intent.pacing != "normal":
+        controls.add("pacing")
+    if intent.pause_before_ms or intent.pause_after_ms:
+        controls.add("script_pauses")
+    if intent.fade_in_ms:
+        controls.add("fade_in")
+    if intent.fade_out_ms:
+        controls.add("fade_out")
     return frozenset(controls)
 
 
