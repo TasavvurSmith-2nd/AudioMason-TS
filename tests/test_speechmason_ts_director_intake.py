@@ -15,7 +15,7 @@ def packet():
         "lines": [{
             "line_id": "line-1", "scene_id": "scene-1",
             "text": "यह एक कहानी है।", "voice_slot": "narrator_female",
-            "is_narration": True, "start_ms": 0, "duration_ms": 2000,
+            "is_narration": True, "voice_profile": "jahnavi", "start_ms": 0, "duration_ms": 2000,
             "delivery": {"narrator_tone": "soft_calm", "pacing": "fast"}
         }]
     }
@@ -27,6 +27,7 @@ class DirectorSpeechIntakeTests(unittest.TestCase):
         self.assertEqual(job.request_id, "job-1")
         self.assertEqual(len(job.requests), 1)
         self.assertEqual(job.requests[0].line.voice_slot.value, "narrator_female")
+        self.assertEqual(job.requests[0].line.voice_profile, "jahnavi")
 
     def test_rejects_unapproved_instruction(self):
         data = packet()
