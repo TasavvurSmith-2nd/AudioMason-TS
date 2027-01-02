@@ -1,6 +1,7 @@
 import unittest
 
 from scripts.mithi_pronunciation_suite import SUITE_CASES, SUITE_VERSION
+from src.speechmason_ts.mithi_adapter import MithiVoice
 from src.speechmason_ts.contracts import (
     MANDATORY_PRONUNCIATION_WORDS,
     MANDATORY_SOUND_MARKERS,
@@ -27,6 +28,11 @@ class MithiPronunciationSuiteTests(unittest.TestCase):
         self.assertTrue(SUITE_VERSION)
         for _, text in SUITE_CASES:
             validate_hindi_devanagari(text)
+
+    def test_suite_generates_six_cases_for_each_of_ten_voices(self):
+        self.assertEqual(len(MithiVoice), 10)
+        self.assertEqual(len(SUITE_CASES), 6)
+        self.assertEqual(len(MithiVoice) * len(SUITE_CASES), 60)
 
 
 if __name__ == "__main__":
