@@ -43,6 +43,8 @@ jobs:
           python -m pip install -r requirements-mithi-cpu.txt
       - name: Install spaCy English model required by upstream normalizer
         run: python -m spacy download en_core_web_sm
+      - name: Record installed dependency licenses
+        run: python scripts/mithi_dependency_licenses.py --output mithi-smoke-output/dependency-licenses.json
       - name: Generate ten Hindi voice samples on CPU
         run: python scripts/mithi_cpu_smoke.py --output mithi-smoke-output --threads 2
       - name: Upload ten-voice smoke samples and provenance manifest
