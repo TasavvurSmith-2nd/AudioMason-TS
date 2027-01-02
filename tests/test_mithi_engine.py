@@ -1,4 +1,6 @@
 import hashlib
+import math
+from array import array
 import tempfile
 import unittest
 import wave
@@ -102,6 +104,25 @@ class MithiSpeechEngineTests(unittest.TestCase):
             self.assertLess(fast_artifact.duration_ms, 250)
             self.assertIn("pacing", slow_artifact.applied_controls)
             self.assertIn("pacing", fast_artifact.applied_controls)
+
+    def test_wsola_pacing_preserves_tone_pitch_while_changing_duration(self):
+        samples = array(
+            "h",
+            (round(12000 * math.sin(2 * math.pi * 440 * i / SAMPLE_RATE_HZ))
+             for i in range(SAMPLE_RATE_HZ // 2)),
+        )
+        for speed in (0.92, 1.08):
+            stretched = MithiSpeechEngine._wsola_time_stretch(samples, speed)
+            self.assertAlmostEqual(len(stretched), round(len(samples) / speed), delta=0)
+            margin = SAMPLE_RATE_HZ // 50
+            start, end = margin, len(stretched) - margin
+            crossings = sum(
+                (stretched[i - 1] < 0 <= stretched[i])
+                or (stretched[i - 1] >= 0 > stretched[i])
+                for i in range(start + 1, end)
+            )
+            measured_hz = crossings / (2 * ((end - start) / SAMPLE_RATE_HZ))
+            self.assertAlmostEqual(measured_hz, 440, delta=5)
 
     def test_engine_rejects_non_mono_or_non_pcm16_adapter_output(self):
         class WrongFormatAdapter(FakeAdapter):
