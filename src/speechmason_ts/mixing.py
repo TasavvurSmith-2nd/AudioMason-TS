@@ -29,6 +29,7 @@ class MixTrack:
     source_asset_id: Optional[str] = None
     source_license_or_permission: Optional[str] = None
     source_asset_sha256: Optional[str] = None
+    source_acquisition_route: Optional[str] = None
     source_origin: Optional[str] = None
     source_creator: Optional[str] = None
     source_url: Optional[str] = None
@@ -85,6 +86,10 @@ class MixTrack:
             value = getattr(self, name)
             if value is not None and not re.match(r"^https?://", value, flags=re.IGNORECASE):
                 raise ValueError(f"{name} must be an HTTP(S) URL")
+        if self.source_acquisition_route is not None and self.source_acquisition_route not in (
+            "user_provided", "approved_external"
+        ):
+            raise ValueError("source_acquisition_route must be user_provided or approved_external")
         for name in ("source_trim_start_ms", "source_fade_in_ms", "source_fade_out_ms"):
             value = getattr(self, name)
             if isinstance(value, bool) or not isinstance(value, int) or value < 0:
@@ -299,6 +304,7 @@ def sfx_artifact_to_mix_track(
         source_asset_id=asset_id,
         source_license_or_permission=license_text,
         source_asset_sha256=source_asset_hash,
+        source_acquisition_route=getattr(provenance, "acquisition_route", None),
         source_origin=getattr(provenance, "source", None),
         source_creator=getattr(provenance, "creator", None),
         source_url=getattr(provenance, "source_url", None),
