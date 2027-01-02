@@ -20,8 +20,8 @@ It does not own story decisions, rewrite dialogue, create unapproved dialogue or
 
 - HyperAutomation-TS / Director owns story intent, approved dialogue, speaker assignment, scene/event approvals, and the authoritative timeline.
 - SpeechMason owns voiceover generation, speech QC, final mix, dialogue-aware music ducking, master QC, and export.
-- SfxMason owns SFX/Foley/ambience generation and its stems.
-- BgmMason owns instrumental-only music generation and its stems.
+- SfxMason owns the curated SFX/Foley/ambience library, event matching, processing and reviewed stems.
+- BgmMason owns the curated instrumental-only music library, cue matching, processing and reviewed stems.
 
 ## Locked Phase 1 scope
 
