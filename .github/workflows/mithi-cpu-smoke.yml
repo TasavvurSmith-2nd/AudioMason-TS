@@ -20,6 +20,31 @@ on:
         required: false
         default: false
         type: boolean
+      custom_dialogue:
+        description: "Generate one private-to-the-run custom dialogue WAV instead of smoke samples"
+        required: false
+        default: false
+        type: boolean
+      dialogue_text:
+        description: "Exact Devanagari dialogue (not printed in logs; temporary runner file is deleted)"
+        required: false
+        type: string
+      voice:
+        description: "Mithi voice"
+        required: false
+        default: "nakul"
+        type: choice
+        options:
+          - satvik
+          - anirban
+          - nakul
+          - vasant
+          - siddhant
+          - charvi
+          - ahana
+          - vaidehi
+          - malini
+          - jahnavi
 
 permissions:
   contents: read
@@ -61,13 +86,43 @@ jobs:
           fi
       - name: Record installed dependency licenses
         run: python scripts/mithi_dependency_licenses.py --output "$OUTPUT_DIR/dependency-licenses.json"
+      - name: Generate one custom dialogue on CPU
+        if: ${{ inputs.custom_dialogue == true }}
+        env:
+          SPEECHMASON_DIALOGUE_TEXT: ${{ inputs.dialogue_text }}
+          SPEECHMASON_VOICE: ${{ inputs.voice }}
+        run: |
+          set -euo pipefail
+          mkdir -p mithi-custom-output
+          INPUT_FILE="$RUNNER_TEMP/speechmason-dialogue.txt"
+          cleanup() {
+            rm -f "$INPUT_FILE"
+            unset SPEECHMASON_DIALOGUE_TEXT
+          }
+          trap cleanup EXIT
+          python - <<'PY'
+          import os
+          from pathlib import Path
+          p = Path(os.environ["RUNNER_TEMP"]) / "speechmason-dialogue.txt"
+          p.write_text(os.environ["SPEECHMASON_DIALOGUE_TEXT"], encoding="utf-8")
+          PY
+          python scripts/mithi_dialogue.py --text-file "$INPUT_FILE" --voice "$SPEECHMASON_VOICE" --output mithi-custom-output --threads 2
       - name: Generate ten Hindi voice samples on CPU
-        if: ${{ inputs.generate_pronunciation != true }}
+        if: ${{ inputs.generate_pronunciation != true && inputs.custom_dialogue != true }}
         run: python scripts/mithi_cpu_smoke.py --output "$OUTPUT_DIR" --threads 2
       - name: Generate full pronunciation review suite on CPU
-        if: ${{ inputs.generate_pronunciation == true }}
+        if: ${{ inputs.generate_pronunciation == true && inputs.custom_dialogue != true }}
         run: python scripts/mithi_pronunciation_suite.py --output "$OUTPUT_DIR" --threads 2
+      - name: Upload custom dialogue WAV and manifest
+        if: ${{ inputs.custom_dialogue == true }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: SpeechMason-Custom-Dialogue
+          path: mithi-custom-output/
+          retention-days: 1
+          if-no-files-found: error
       - name: Upload Mithi voice samples and provenance manifest
+        if: ${{ inputs.custom_dialogue != true }}
         uses: actions/upload-artifact@v4
         with:
           name: SpeechMason-Mithi-${{ inputs.generate_pronunciation == true && 'Pronunciation-Review' || '10-Voice-CPU-Smoke' }}
