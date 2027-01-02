@@ -51,7 +51,7 @@ class SpeechEngineValidationTests(unittest.TestCase):
         artifact = SpeechArtifact(Path("voice.wav"), "speech-demo",
                                   VoiceSlot.CHARACTER_MALE_1,
                                   dialogue_sha256(request.line.text), 48000, 1200,
-                                  frozenset())
+                                  frozenset(), "0" * 64)
         with self.assertRaisesRegex(ValueError, "sample rate"):
             validate_speech_artifact(request, artifact, self.capabilities)
 
