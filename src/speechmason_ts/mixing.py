@@ -29,6 +29,11 @@ class MixTrack:
     source_asset_id: Optional[str] = None
     source_license_or_permission: Optional[str] = None
     source_asset_sha256: Optional[str] = None
+    source_codec_name: Optional[str] = None
+    source_container_format: Optional[str] = None
+    source_sample_rate_hz: Optional[int] = None
+    source_channels: Optional[int] = None
+    source_size_bytes: Optional[int] = None
     source_acquisition_route: Optional[str] = None
     source_origin: Optional[str] = None
     source_creator: Optional[str] = None
@@ -73,6 +78,7 @@ class MixTrack:
             raise ValueError("fade-in and fade-out cannot exceed the track duration")
         for name in ("source_engine_id", "source_asset_id", "source_license_or_permission",
                      "source_origin", "source_creator", "source_url", "source_license_name",
+                     "source_codec_name", "source_container_format",
                      "source_license_version", "source_license_url", "source_downloaded_on",
                      "source_attribution", "source_restrictions"):
             value = getattr(self, name)
@@ -90,6 +96,12 @@ class MixTrack:
             "user_provided", "approved_external"
         ):
             raise ValueError("source_acquisition_route must be user_provided or approved_external")
+        for name in ("source_sample_rate_hz", "source_channels", "source_size_bytes"):
+            value = getattr(self, name)
+            if value is not None and (isinstance(value, bool) or not isinstance(value, int) or value <= 0):
+                raise ValueError(f"{name} must be a positive integer")
+        if self.source_channels is not None and self.source_channels not in (1, 2):
+            raise ValueError("source_channels must be mono or stereo")
         for name in ("source_trim_start_ms", "source_fade_in_ms", "source_fade_out_ms"):
             value = getattr(self, name)
             if isinstance(value, bool) or not isinstance(value, int) or value < 0:
@@ -304,6 +316,11 @@ def sfx_artifact_to_mix_track(
         source_asset_id=asset_id,
         source_license_or_permission=license_text,
         source_asset_sha256=source_asset_hash,
+        source_codec_name=getattr(artifact, "source_codec_name", None),
+        source_container_format=getattr(artifact, "source_container_format", None),
+        source_sample_rate_hz=getattr(artifact, "source_sample_rate_hz", None),
+        source_channels=getattr(artifact, "source_channels", None),
+        source_size_bytes=getattr(artifact, "source_size_bytes", None),
         source_acquisition_route=getattr(provenance, "acquisition_route", None),
         source_origin=getattr(provenance, "source", None),
         source_creator=getattr(provenance, "creator", None),
