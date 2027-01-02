@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from array import array
 import hashlib
+import math
 import os
 from pathlib import Path
 import re
