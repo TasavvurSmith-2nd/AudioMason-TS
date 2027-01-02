@@ -80,15 +80,27 @@ class MithiSpeechEngineTests(unittest.TestCase):
             self.assertEqual(frames[:SAMPLE_RATE_HZ // 10 * 2], b"\x00" * (SAMPLE_RATE_HZ // 10 * 2))
             self.assertEqual(frames[-SAMPLE_RATE_HZ * 150 // 1000 * 2:], b"\x00" * (SAMPLE_RATE_HZ * 150 // 1000 * 2))
 
-    def test_engine_rejects_unimplemented_expression_and_pacing(self):
+    def test_expression_mapping_remains_pending_but_script_pacing_is_applied(self):
         with tempfile.TemporaryDirectory() as tmp:
             engine = MithiSpeechEngine(FakeAdapter(), Path(tmp))
             calm = self.line(delivery=DeliveryIntent(character_tone="calm"))
             with self.assertRaisesRegex(ValueError, "does not support"):
                 engine.synthesize(SpeechRequest(calm))
-            slow = self.line(delivery=DeliveryIntent(pacing="slow"))
-            with self.assertRaisesRegex(ValueError, "does not support"):
-                engine.synthesize(SpeechRequest(slow))
+
+            slow = self.line(
+                line_id="line-slow",
+                delivery=DeliveryIntent(pacing="slow"),
+            )
+            fast = self.line(
+                line_id="line-fast",
+                delivery=DeliveryIntent(pacing="fast"),
+            )
+            slow_artifact = engine.synthesize(SpeechRequest(slow))
+            fast_artifact = engine.synthesize(SpeechRequest(fast))
+            self.assertGreater(slow_artifact.duration_ms, 250)
+            self.assertLess(fast_artifact.duration_ms, 250)
+            self.assertIn("pacing", slow_artifact.applied_controls)
+            self.assertIn("pacing", fast_artifact.applied_controls)
 
     def test_engine_rejects_non_mono_or_non_pcm16_adapter_output(self):
         class WrongFormatAdapter(FakeAdapter):
