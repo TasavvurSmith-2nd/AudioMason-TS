@@ -80,6 +80,13 @@ def write_mix_manifest(
                 "source_license_or_permission": track.source_license_or_permission,
                 "source_sha256": track.source_sha256,
                 "source_asset_sha256": track.source_asset_sha256,
+                "source_media": {
+                    "codec_name": track.source_codec_name,
+                    "container_format": track.source_container_format,
+                    "sample_rate_hz": track.source_sample_rate_hz,
+                    "channels": track.source_channels,
+                    "size_bytes": track.source_size_bytes,
+                },
                 "source_provenance": {
                     "acquisition_route": track.source_acquisition_route,
                     "origin": track.source_origin,
