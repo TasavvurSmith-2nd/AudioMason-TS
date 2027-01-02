@@ -23,6 +23,8 @@ class MixQCReport:
     total_frames: int
     sample_rate_hz: int
     peak_dbfs: float
+    rms_dbfs: float
+    nonzero_sample_count: int
     clipped_sample_count: int
     silent_frame_count: int
     technical_passed: bool
@@ -152,6 +154,8 @@ def render_mix(
             temp_path = Path(temporary.name)
 
         peak = 0.0
+        sum_squares = 0.0
+        nonzero_samples = 0
         clipped = 0
         silent = 0
         with wave.open(str(temp_path), "wb") as writer:
@@ -229,6 +233,8 @@ def render_mix(
                 for index in range(count):
                     l_value, r_value = left[index], right[index]
                     peak = max(peak, abs(l_value), abs(r_value))
+                    sum_squares += l_value * l_value + r_value * r_value
+                    nonzero_samples += int(l_value != 0) + int(r_value != 0)
                     if abs(l_value) > 32767:
                         clipped += 1
                     if abs(r_value) > 32767:
@@ -244,17 +250,26 @@ def render_mix(
         temp_path = None
         output_hash = _sha256(target)
         peak_dbfs = 20 * math.log10(peak / 32768) if peak > 0 else float("-inf")
+        total_samples = total_frames * 2
+        rms = math.sqrt(sum_squares / total_samples) if total_samples else 0.0
+        rms_dbfs = 20 * math.log10(rms / 32768) if rms > 0 else float("-inf")
         if clipped:
             notes.append("Hard limiting was required; inspect the mix and reduce source gains.")
+        if nonzero_samples == 0:
+            notes.append("Rendered master is digitally silent.")
+        elif rms_dbfs <= -60.0:
+            notes.append("Rendered master is below the minimum -60 dBFS technical signal floor.")
         notes.append("Technical render only; human listening approval is still required.")
         qc = MixQCReport(
             output_sha256=output_hash,
             total_frames=total_frames,
             sample_rate_hz=rate,
             peak_dbfs=peak_dbfs,
+            rms_dbfs=rms_dbfs,
+            nonzero_sample_count=nonzero_samples,
             clipped_sample_count=clipped,
             silent_frame_count=silent,
-            technical_passed=(clipped == 0),
+            technical_passed=(clipped == 0 and nonzero_samples > 0 and rms_dbfs > -60.0),
             notes=tuple(notes),
         )
         artifact = MasterArtifact(
