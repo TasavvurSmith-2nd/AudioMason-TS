@@ -12,7 +12,7 @@ from src.speechmason_ts.mixer import (
 )
 
 
-RATE = 8000
+RATE = 24000
 
 
 def make_wav(path: Path, samples, rate=RATE, channels=1):
