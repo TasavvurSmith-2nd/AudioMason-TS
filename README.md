@@ -12,7 +12,7 @@ All unselected candidate lists remain REFERENCE ONLY. Mithi v2 Flash is the expl
 
 ## Purpose and ownership
 
-SpeechMason-TS generates speech/voiceover and owns speech processing, final audio mixing, QC and export. HyperAutomation-TS owns story, scenes, immutable dialogue, approvals and timeline. SfxMason-TS generates sound effects; BgmMason-TS generates instrumental BGM. SpeechMason combines only approved handoffs.
+SpeechMason-TS generates speech/voiceover and owns speech processing, final audio mixing, QC and export. HyperAutomation-TS owns story, scenes, immutable dialogue, approvals and timeline. SfxMason-TS curates and selects approved sound-effect library assets; BgmMason-TS curates and selects user-approved instrumental library tracks. SpeechMason combines only approved handoffs.
 
 ## Locked Phase 1 language and input
 
