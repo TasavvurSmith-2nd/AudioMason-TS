@@ -121,9 +121,15 @@ class MithiSpeechEngine:
             raw.unlink(missing_ok=True)
 
         with wave.open(str(target), "rb") as wav:
-            if wav.getframerate() != request.sample_rate_hz or wav.getnchannels() != 1:
+            if (
+                wav.getcomptype() != "NONE"
+                or wav.getsampwidth() != 2
+                or wav.getframerate() != request.sample_rate_hz
+                or wav.getnchannels() != 1
+                or wav.getnframes() <= 0
+            ):
                 target.unlink(missing_ok=True)
-                raise RuntimeError("Mithi WAV metadata does not match the SpeechMason contract")
+                raise RuntimeError("Mithi WAV must be non-empty mono PCM16 at the SpeechMason sample rate")
             duration_ms = round(wav.getnframes() * 1000 / wav.getframerate())
         output_digest = hashlib.sha256()
         with target.open("rb") as handle:
