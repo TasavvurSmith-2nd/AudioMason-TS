@@ -29,22 +29,6 @@ on:
         description: "Exact Devanagari dialogue (not printed in logs; temporary runner file is deleted)"
         required: false
         type: string
-      voice:
-        description: "Mithi voice"
-        required: false
-        default: "nakul"
-        type: choice
-        options:
-          - satvik
-          - anirban
-          - nakul
-          - vasant
-          - siddhant
-          - charvi
-          - ahana
-          - vaidehi
-          - malini
-          - jahnavi
 
 permissions:
   contents: read
@@ -90,7 +74,7 @@ jobs:
         if: ${{ inputs.custom_dialogue == true }}
         env:
           SPEECHMASON_DIALOGUE_TEXT: ${{ inputs.dialogue_text }}
-          SPEECHMASON_VOICE: ${{ inputs.voice }}
+          SPEECHMASON_VOICE: nakul
         run: |
           set -euo pipefail
           mkdir -p mithi-custom-output
