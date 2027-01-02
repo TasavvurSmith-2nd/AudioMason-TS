@@ -62,6 +62,7 @@ def parse_director_instruction(payload: dict[str, Any]) -> DirectorSpeechJob:
     requests: list[SpeechRequest] = []
     seen: set[str] = set()
     voice_by_slot: dict[VoiceSlot, str] = {}
+    expression_by_slot: dict[VoiceSlot, str] = {}
     for item in lines:
         if not isinstance(item, dict):
             raise ValueError("each line must be an object")
@@ -93,6 +94,14 @@ def parse_director_instruction(payload: dict[str, Any]) -> DirectorSpeechJob:
         previous_voice = voice_by_slot.setdefault(line.voice_slot, voice_profile)
         if previous_voice != voice_profile:
             raise ValueError(f"voice_profile for {line.voice_slot.value} cannot change within one video")
+        expression = (
+            line.delivery.narrator_tone or "crisp_confident"
+            if line.is_narration
+            else line.delivery.character_tone or "neutral"
+        )
+        previous_expression = expression_by_slot.setdefault(line.voice_slot, expression)
+        if previous_expression != expression:
+            raise ValueError(f"expression for {line.voice_slot.value} cannot change within one video")
         requests.append(SpeechRequest(line, output_format, sample_rate))
 
     return DirectorSpeechJob(request_id, instruction_id, timeline_ms, tuple(requests))
