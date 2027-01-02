@@ -27,6 +27,7 @@ class LibraryHandoffAdapterTests(unittest.TestCase):
             downloaded_on="2027-01-02",
             attribution="No attribution required under CC0",
             restrictions="No additional restrictions",
+            non_commercial_exception_approved=True,
         )
         values = {
             "path": path,
@@ -88,6 +89,7 @@ class LibraryHandoffAdapterTests(unittest.TestCase):
             self.assertEqual(track.source_downloaded_on, "2027-01-02")
             self.assertEqual(track.source_attribution, "No attribution required under CC0")
             self.assertEqual(track.source_restrictions, "No additional restrictions")
+            self.assertTrue(track.source_non_commercial_exception_approved)
 
     def test_approved_instrumental_bgm_handoff_becomes_duckable_track(self):
         with tempfile.TemporaryDirectory() as directory:
