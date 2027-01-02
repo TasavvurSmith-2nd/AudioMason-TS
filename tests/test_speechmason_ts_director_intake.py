@@ -16,7 +16,7 @@ def packet():
             "line_id": "line-1", "scene_id": "scene-1",
             "text": "यह एक कहानी है।", "voice_slot": "narrator_female",
             "is_narration": True, "start_ms": 0, "duration_ms": 2000,
-            "delivery": {"whisper": True, "pause_after_ms": 100}
+            "delivery": {"narrator_tone": "soft_calm", "pacing": "fast"}
         }]
     }
 
