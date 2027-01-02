@@ -1,0 +1,70 @@
+"""Generate non-evaluative CPU smoke samples for every Mithi voice."""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import wave
+
+from src.speechmason_ts.mithi_acquisition import acquire_mithi_snapshot
+from src.speechmason_ts.mithi_adapter import MithiAdapter, MithiRuntimeConfig, MithiVoice, SAMPLE_RATE_HZ
+
+
+TEXT = "नमस्ते। यह एक परीक्षण वाक्य है।"
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--output", type=Path, default=Path("mithi-smoke-output"))
+    parser.add_argument("--threads", type=int, default=2)
+    args = parser.parse_args()
+    args.output.mkdir(parents=True, exist_ok=True)
+
+    runner_temp = Path(os.environ.get("RUNNER_TEMP", "/tmp"))
+    snapshot_dir = runner_temp / "speechmason-mithi-v2-flash"
+    snapshot = acquire_mithi_snapshot(snapshot_dir)
+    adapter = MithiAdapter(MithiRuntimeConfig(snapshot.model_dir, cpu_threads=args.threads))
+
+    entries = []
+    for voice in MithiVoice:
+        target = args.output / f"{voice.value}.wav"
+        adapter.save_wav(TEXT, voice, target)
+        with wave.open(str(target), "rb") as wav:
+            if wav.getframerate() != SAMPLE_RATE_HZ or wav.getnframes() <= 0:
+                raise RuntimeError(f"invalid WAV generated for {voice.value}")
+            if wav.getnchannels() != 1 or wav.getsampwidth() != 2:
+                raise RuntimeError(f"unexpected WAV format for {voice.value}")
+            duration_ms = round(wav.getnframes() * 1000 / wav.getframerate())
+        digest = hashlib.sha256(target.read_bytes()).hexdigest()
+        entries.append({
+            "voice": voice.value,
+            "gender": "male" if voice.value in {"satvik", "anirban", "nakul", "vasant", "siddhant"} else "female",
+            "file": target.name,
+            "sha256": digest,
+            "sample_rate_hz": SAMPLE_RATE_HZ,
+            "duration_ms": duration_ms,
+            "text": TEXT,
+            "listening_review": "pending",
+        })
+
+    manifest = {
+        "engine": adapter.engine_id,
+        "model_id": snapshot.repo_id,
+        "model_revision": snapshot.revision,
+        "license": snapshot.license,
+        "execution_device": "cpu",
+        "cpu_threads": args.threads,
+        "sample_rate_hz": SAMPLE_RATE_HZ,
+        "voice_count": len(entries),
+        "status": "generated_smoke_samples_pending_human_listening_review",
+        "samples": entries,
+    }
+    (args.output / "manifest.json").write_text(
+        json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
+
+
+if __name__ == "__main__":
+    main()
