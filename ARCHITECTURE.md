@@ -140,9 +140,15 @@ Master QC -> export -> manifest -> downstream handoff
 | `speech_engine_contract` | Isolate speech generation behind a replaceable boundary. | Internal protocol and capability report only until a path is approved. |
 | `audio_evidence` | Record measured duration, sample properties, and alignment confidence. | Measurements from actual generated audio only. |
 | `speech_qc` | Check integrity, clipping, silence, duration, pronunciation review, and human approval. | Deterministic checks plus explicit review state. |
-| `mixer` | Combine approved dialogue, SFX, and BGM; apply gain, fades, and dialogue-aware ducking. | Bounded-memory block processing. |
+| `mixer` | Combine approved dialogue, SFX, and BGM; apply gain, fades, and dialogue-aware ducking. | Implemented bounded-memory PCM16 WAV block renderer; source hash checks, timeline placement, stereo export, technical QC, and explicit listening approval gate. FLAC and implicit resampling remain disabled. |
 | `master_qc` | Validate final master and required stems. | Technical checks plus listening approval. |
 | `manifest_export` | Record text/asset hashes, voice, settings, timing, QC, and provenance. | Versioned JSON and documented audio format. |
+
+## Implemented DSP mixer boundary
+
+The current `phase-1-foundation` branch includes an original standard-library PCM16 WAV renderer in `src/speechmason_ts/mixer.py`. It reads source WAVs in bounded blocks, verifies each source SHA-256, places tracks on the authoritative timeline, applies per-track gain and fades, performs dialogue-aware BGM ducking, and writes a stereo WAV master. It reports measured peak level, pre-limiter clipping count, silence-frame count, output hash, and technical-QC status.
+
+The renderer intentionally does not silently resample mismatched inputs or write a WAV file with a FLAC extension. Current source and master sample rates must match, and FLAC output is rejected until an explicitly approved encoder is implemented. The render remains `pending`; only a technically passing QC report plus a non-empty human listening-review note can create an approved master artifact. A green CI run verifies code behaviour, not listening quality.
 
 ## Speech-engine boundary and asset acquisition
 
@@ -168,7 +174,7 @@ The final package includes approved dialogue stems, approved SFX/BGM inputs, mix
 4. Research original speech-generation routes; present material tradeoffs before choosing one.
 5. Implement only the approved generation path and validate real output on CPU/resource constraints.
 6. Add measured alignment, speech QC, and human listening review.
-7. Implement bounded-memory mixing, dialogue-aware ducking, master QC, manifests, and handoff.
+7. Complete and verify the bounded-memory WAV mixer, timeline placement, fades, dialogue-aware ducking, technical QC, and explicit human-listening approval gate. Extend format handling, manifests, and downstream handoff only through separately verified implementation.
 
 ## Acceptance gates
 
