@@ -26,13 +26,13 @@ class MithiSpeechEngine:
     """Turn Director dialogue lines into verified Mithi WAV artifacts.
 
     Mithi's voice profile is fixed for the whole line/video assignment. This
-    adapter does not pretend to implement dynamic expression or time-stretching.
-    It supports only script pauses and fades using local PCM post-processing.
+    adapter does not pretend to implement dynamic expression. It supports
+    modest pitch-preserving script pacing plus pauses/fades using local PCM DSP.
     """
 
     engine_id = MithiAdapter.engine_id
     _slots = frozenset(VoiceSlot)
-    _controls = frozenset({"script_pauses", "fade_in", "fade_out"})
+    _controls = frozenset({"script_pauses", "fade_in", "fade_out", "pacing"})
 
     def __init__(self, adapter: MithiAdapter, output_dir: Path) -> None:
         self.adapter = adapter
@@ -53,6 +53,80 @@ class MithiSpeechEngine:
         return self._capabilities
 
     @staticmethod
+    def _wsola_time_stretch(samples: array, speed: float) -> array:
+        """Pitch-preserving WSOLA time stretch for the narrow Phase 1 pace controls.
+
+        Speed above 1 shortens speech; speed below 1 lengthens it. The modest
+        factors used by Phase 1 avoid aggressive artefacts and add no dependency.
+        """
+        if not samples:
+            return array("h")
+        if not 0.80 <= speed <= 1.20:
+            raise ValueError("speech pacing stretch factor is outside the safe Phase 1 range")
+        if abs(speed - 1.0) < 1e-9:
+            return array("h", samples)
+
+        source_count = len(samples)
+        frame_size = min(960, source_count)
+        if frame_size < 96:
+            raise ValueError("speech segment is too short for pitch-preserving pacing")
+        synthesis_hop = max(48, frame_size // 2)
+        search_radius = min(120, max(8, frame_size // 8))
+        target_count = max(1, round(source_count / speed))
+        output_count = target_count + frame_size
+        output = array("d", [0.0]) * output_count
+        weights = array("d", [0.0]) * output_count
+        previous_source = 0
+        output_position = 0
+        first = True
+
+        while output_position < target_count:
+            if first:
+                source_position = 0
+                first = False
+            else:
+                expected = previous_source + round(synthesis_hop * speed)
+                lower = max(0, expected - search_radius)
+                upper = min(source_count - frame_size, expected + search_radius)
+                if upper < lower:
+                    source_position = max(0, min(source_count - frame_size, expected))
+                else:
+                    best_score = float("-inf")
+                    source_position = max(lower, min(upper, expected))
+                    overlap = min(synthesis_hop, target_count - output_position)
+                    for candidate in range(lower, upper + 1, 2):
+                        score = 0.0
+                        for offset in range(0, overlap, 8):
+                            weight = weights[output_position + offset]
+                            if weight:
+                                existing = output[output_position + offset] / weight
+                                score += existing * samples[candidate + offset]
+                        if score > best_score:
+                            best_score = score
+                            source_position = candidate
+
+            for offset in range(frame_size):
+                destination = output_position + offset
+                if destination >= output_count:
+                    break
+                source_index = source_position + offset
+                sample = samples[source_index] if source_index < source_count else 0
+                window = 0.5 - 0.5 * math.cos(
+                    2.0 * math.pi * offset / max(1, frame_size - 1)
+                )
+                output[destination] += sample * window
+                weights[destination] += window
+
+            previous_source = source_position
+            output_position += synthesis_hop
+
+        stretched = array("h")
+        for index in range(target_count):
+            value = output[index] / weights[index] if weights[index] else 0.0
+            stretched.append(max(-32768, min(32767, round(value))))
+        return stretched
+
+    @staticmethod
     def _postprocess_wav(path: Path, line) -> frozenset[str]:
         requested = requested_delivery_controls(line)
         controls = requested & MithiSpeechEngine._controls
@@ -68,6 +142,11 @@ class MithiSpeechEngine:
             samples.frombytes(reader.readframes(reader.getnframes()))
         if sys.byteorder != "little":
             samples.byteswap()
+
+        if line.delivery.pacing == "slow":
+            samples = MithiSpeechEngine._wsola_time_stretch(samples, 0.92)
+        elif line.delivery.pacing == "fast":
+            samples = MithiSpeechEngine._wsola_time_stretch(samples, 1.08)
 
         count = len(samples)
         fade_in = min(count, round(line.delivery.fade_in_ms * SAMPLE_RATE_HZ / 1000))
