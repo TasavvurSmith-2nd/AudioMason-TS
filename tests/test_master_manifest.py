@@ -37,6 +37,16 @@ class SpeechMasterManifestTests(unittest.TestCase):
             source_fade_in_ms=20,
             source_fade_out_ms=30,
             source_gain_db=-2.5,
+            source_origin="Approved audio library",
+            source_creator="Example Artist",
+            source_url="https://example.org/audio/source",
+            source_license_name="CC0 1.0 Universal",
+            source_license_version="1.0",
+            source_license_url="https://creativecommons.org/publicdomain/zero/1.0/",
+            source_downloaded_on="2027-01-02",
+            source_attribution="No attribution required under CC0",
+            source_restrictions="No additional restrictions",
+            source_license_or_permission="CC0 1.0 Universal",
         )
         plan = MixPlan(
             mix_id="manifest-test", timeline_duration_ms=1000,
@@ -62,6 +72,11 @@ class SpeechMasterManifestTests(unittest.TestCase):
             self.assertEqual(document["tracks"][0]["source_processing"]["fade_in_ms"], 20)
             self.assertEqual(document["tracks"][0]["source_processing"]["fade_out_ms"], 30)
             self.assertEqual(document["tracks"][0]["source_processing"]["gain_db"], -2.5)
+            self.assertEqual(document["tracks"][0]["source_provenance"]["creator"], "Example Artist")
+            self.assertEqual(document["tracks"][0]["source_provenance"]["license_name"], "CC0 1.0 Universal")
+            self.assertEqual(document["tracks"][0]["source_provenance"]["license_version"], "1.0")
+            self.assertEqual(document["tracks"][0]["source_provenance"]["source_url"], "https://example.org/audio/source")
+            self.assertEqual(document["tracks"][0]["source_provenance"]["restrictions"], "No additional restrictions")
             self.assertEqual(document["tracks"][0]["source_engine_id"], "mithi-v2-flash-local-cpu")
             self.assertEqual(document["tracks"][0]["source_asset_id"], "speech-line-01-test")
             self.assertEqual(document["master"]["sha256"], qc.output_sha256)
