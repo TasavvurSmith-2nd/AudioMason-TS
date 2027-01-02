@@ -128,12 +128,12 @@ class SpeechMixerTests(unittest.TestCase):
                 tracks=(track(source, "voice", "speech", 0, 1000),),
                 ducking=DuckingPolicy(enabled=False), sample_rate_hz=RATE,
             )
-            artifact, _ = render_mix(plan, root / "out.wav")
+            artifact, qc = render_mix(plan, root / "out.wav")
             with self.assertRaisesRegex(ValueError, "QC approval"):
                 validate_master_artifact(plan, artifact)
             with self.assertRaisesRegex(ValueError, "review note"):
-                approve_master_after_listening(plan, artifact, " ")
-            approved = approve_master_after_listening(plan, artifact, "Listened; speech is clear.")
+                approve_master_after_listening(plan, artifact, qc, " ")
+            approved = approve_master_after_listening(plan, artifact, qc, "Listened; speech is clear.")
             self.assertEqual(approved.qc_status, "approved")
             validate_master_artifact(plan, approved)
 
