@@ -16,7 +16,16 @@ class LibraryHandoffAdapterTests(unittest.TestCase):
         provenance = SimpleNamespace(
             content_sha256=digest,
             asset_id=f"{kind}-asset",
-            license_or_permission="verified user permission",
+            license_or_permission="CC0 1.0 Universal; no restrictions.",
+            source="Approved audio library",
+            creator="Example Artist",
+            source_url="https://example.org/audio/source",
+            license_name="CC0 1.0 Universal",
+            license_version="1.0",
+            license_url="https://creativecommons.org/publicdomain/zero/1.0/",
+            downloaded_on="2027-01-02",
+            attribution="No attribution required under CC0",
+            restrictions="No additional restrictions",
         )
         values = {
             "path": path,
@@ -58,6 +67,15 @@ class LibraryHandoffAdapterTests(unittest.TestCase):
             self.assertEqual(track.source_fade_in_ms, 100)
             self.assertEqual(track.source_fade_out_ms, 100)
             self.assertEqual(track.source_gain_db, -3.0)
+            self.assertEqual(track.source_origin, "Approved audio library")
+            self.assertEqual(track.source_creator, "Example Artist")
+            self.assertEqual(track.source_url, "https://example.org/audio/source")
+            self.assertEqual(track.source_license_name, "CC0 1.0 Universal")
+            self.assertEqual(track.source_license_version, "1.0")
+            self.assertEqual(track.source_license_url, "https://creativecommons.org/publicdomain/zero/1.0/")
+            self.assertEqual(track.source_downloaded_on, "2027-01-02")
+            self.assertEqual(track.source_attribution, "No attribution required under CC0")
+            self.assertEqual(track.source_restrictions, "No additional restrictions")
 
     def test_approved_instrumental_bgm_handoff_becomes_duckable_track(self):
         with tempfile.TemporaryDirectory() as directory:
