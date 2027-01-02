@@ -40,6 +40,16 @@ class DirectorSpeechIntakeTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "cannot change within one video"):
             parse_director_instruction(data)
 
+    def test_rejects_expression_switch_for_same_role_within_video(self):
+        data = packet()
+        second = dict(data["lines"][0])
+        second["line_id"] = "line-2"
+        second["start_ms"] = 2500
+        second["delivery"] = {"narrator_tone": "crisp_confident"}
+        data["lines"].append(second)
+        with self.assertRaisesRegex(ValueError, "expression.*cannot change within one video"):
+            parse_director_instruction(data)
+
     def test_rejects_missing_voice_profile(self):
         data = packet()
         del data["lines"][0]["voice_profile"]
