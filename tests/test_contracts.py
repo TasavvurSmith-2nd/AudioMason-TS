@@ -18,6 +18,10 @@ class AudioContractTests(unittest.TestCase):
         line = DialogueLine("v1", "s1", "नमस्ते।", VoiceSlot.CHARACTER_MALE_1, 0, voice_profile="siddhant")
         self.assertEqual(line.voice_profile, "siddhant")
 
+    def test_mithi_voice_gender_must_match_role_slot(self):
+        with self.assertRaisesRegex(ValueError, "gender does not match"):
+            DialogueLine("v1", "s1", "नमस्ते।", VoiceSlot.CHARACTER_MALE_1, 0, voice_profile="vaidehi")
+
     def test_unknown_mithi_voice_profile_is_rejected(self):
         with self.assertRaisesRegex(ValueError, "ten registered Mithi voices"):
             DialogueLine("v1", "s1", "नमस्ते।", VoiceSlot.CHARACTER_MALE_1, 0, voice_profile="maya")
