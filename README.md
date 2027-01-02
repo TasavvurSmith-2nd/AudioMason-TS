@@ -77,7 +77,7 @@ SpeechMason owns final gain staging, dialogue-aware ducking, fades, master QC an
 
 ## Verified repository status
 
-The phase-1-foundation branch contains initial request/voice contracts, Hindi Devanagari validation, mandatory pronunciation-suite constants, unit tests and a lightweight CPU-only workflow. The initial unit tests passed in GitHub Actions. These are contract foundations only: no speech engine or real voice-generation output is implemented or approved.
+The phase-1-foundation branch contains the initial request/voice contracts, Hindi Devanagari validation, mandatory pronunciation-suite constants, and a bounded-memory PCM16 WAV timeline mixer. The mixer supports timeline placement, mono/stereo input, per-track gain and fades, dialogue-aware BGM ducking, source SHA-256 verification, stereo WAV export, technical QC reporting, and an explicit human-listening approval gate. It currently requires source WAV files to match the master sample rate and rejects FLAC rather than mislabelling WAV output. The new mixer tests and the existing contract suite passed in GitHub Actions (33 tests). This is a real DSP/mixing milestone, not a speech-generation milestone: no Hindi speech engine or production voice-generation output is implemented or approved yet.
 
 **Phase 1: Hindi / Devanagari / six voice slots / AI-generated voiceover / instrumental BGM.**
 
