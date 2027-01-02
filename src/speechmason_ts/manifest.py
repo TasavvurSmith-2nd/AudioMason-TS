@@ -98,6 +98,7 @@ def write_mix_manifest(
                     "downloaded_on": track.source_downloaded_on,
                     "attribution": track.source_attribution,
                     "restrictions": track.source_restrictions,
+                    "non_commercial_exception_approved": track.source_non_commercial_exception_approved,
                     "license_or_permission": track.source_license_or_permission,
                 },
                 "source_processing": {
