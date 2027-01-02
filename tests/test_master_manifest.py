@@ -52,6 +52,7 @@ class SpeechMasterManifestTests(unittest.TestCase):
             source_downloaded_on="2027-01-02",
             source_attribution="No attribution required under CC0",
             source_restrictions="No additional restrictions",
+            source_non_commercial_exception_approved=True,
             source_license_or_permission="CC0 1.0 Universal",
         )
         plan = MixPlan(
@@ -89,6 +90,7 @@ class SpeechMasterManifestTests(unittest.TestCase):
             self.assertEqual(document["tracks"][0]["source_provenance"]["license_version"], "1.0")
             self.assertEqual(document["tracks"][0]["source_provenance"]["source_url"], "https://example.org/audio/source")
             self.assertEqual(document["tracks"][0]["source_provenance"]["restrictions"], "No additional restrictions")
+            self.assertTrue(document["tracks"][0]["source_provenance"]["non_commercial_exception_approved"])
             self.assertEqual(document["tracks"][0]["source_engine_id"], "mithi-v2-flash-local-cpu")
             self.assertEqual(document["tracks"][0]["source_asset_id"], "speech-line-01-test")
             self.assertEqual(document["master"]["sha256"], qc.output_sha256)
