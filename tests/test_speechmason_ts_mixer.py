@@ -83,7 +83,7 @@ class SpeechMixerTests(unittest.TestCase):
             with wave.open(str(artifact.path), "rb") as rendered:
                 rendered.setpos(100)
                 outside = rendered.readframes(1)
-                rendered.setpos(4000)
+                rendered.setpos(12000)
                 inside = rendered.readframes(1)
             import struct
             outside_level = abs(struct.unpack("<h", outside[:2])[0])
