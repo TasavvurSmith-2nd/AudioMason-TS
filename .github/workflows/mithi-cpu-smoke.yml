@@ -9,6 +9,7 @@ on:
       - "src/speechmason_ts/engine.py"
       - "src/speechmason_ts/director.py"
       - "scripts/mithi_cpu_smoke.py"
+      - "scripts/mithi_dialogue.py"
       - "scripts/mithi_pronunciation_suite.py"
       - "requirements-mithi-cpu.txt"
       - ".github/workflows/mithi-cpu-smoke.yml"
