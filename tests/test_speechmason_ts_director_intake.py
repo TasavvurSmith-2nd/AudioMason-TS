@@ -1,0 +1,51 @@
+import unittest
+
+from src.speechmason_ts.director import parse_director_instruction
+
+
+def packet():
+    return {
+        "schema_version": "1.0",
+        "request_id": "job-1",
+        "instruction_id": "speech-1",
+        "issued_by": "HyperAutomation-TS/Director",
+        "approved": True,
+        "timeline_duration_ms": 5000,
+        "output": {"format": "wav", "sample_rate_hz": 24000},
+        "lines": [{
+            "line_id": "line-1", "scene_id": "scene-1",
+            "text": "यह एक कहानी है।", "voice_slot": "narrator_female",
+            "is_narration": True, "start_ms": 0, "duration_ms": 2000,
+            "delivery": {"whisper": True, "pause_after_ms": 100}
+        }]
+    }
+
+
+class DirectorSpeechIntakeTests(unittest.TestCase):
+    def test_accepts_approved_hats_instruction(self):
+        job = parse_director_instruction(packet())
+        self.assertEqual(job.request_id, "job-1")
+        self.assertEqual(len(job.requests), 1)
+        self.assertEqual(job.requests[0].line.voice_slot.value, "narrator_female")
+
+    def test_rejects_unapproved_instruction(self):
+        data = packet()
+        data["approved"] = False
+        with self.assertRaisesRegex(ValueError, "unapproved"):
+            parse_director_instruction(data)
+
+    def test_rejects_line_outside_authoritative_timeline(self):
+        data = packet()
+        data["lines"][0]["start_ms"] = 4500
+        with self.assertRaisesRegex(ValueError, "outside"):
+            parse_director_instruction(data)
+
+    def test_rejects_duplicate_line_ids(self):
+        data = packet()
+        data["lines"].append(dict(data["lines"][0]))
+        with self.assertRaisesRegex(ValueError, "duplicate"):
+            parse_director_instruction(data)
+
+
+if __name__ == "__main__":
+    unittest.main()
