@@ -79,6 +79,7 @@ def write_mix_manifest(
                 "source_asset_id": track.source_asset_id,
                 "source_license_or_permission": track.source_license_or_permission,
                 "source_sha256": track.source_sha256,
+                "source_asset_sha256": track.source_asset_sha256,
                 "start_ms": track.start_ms,
                 "duration_ms": track.duration_ms,
                 "gain_db": track.gain_db,
