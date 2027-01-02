@@ -16,6 +16,7 @@ class LibraryHandoffAdapterTests(unittest.TestCase):
         provenance = SimpleNamespace(
             content_sha256=digest,
             asset_id=f"{kind}-asset",
+            acquisition_route="approved_external",
             license_or_permission="CC0 1.0 Universal; no restrictions.",
             source="Approved audio library",
             creator="Example Artist",
@@ -67,6 +68,7 @@ class LibraryHandoffAdapterTests(unittest.TestCase):
             self.assertEqual(track.source_fade_in_ms, 100)
             self.assertEqual(track.source_fade_out_ms, 100)
             self.assertEqual(track.source_gain_db, -3.0)
+            self.assertEqual(track.source_acquisition_route, "approved_external")
             self.assertEqual(track.source_origin, "Approved audio library")
             self.assertEqual(track.source_creator, "Example Artist")
             self.assertEqual(track.source_url, "https://example.org/audio/source")
