@@ -170,6 +170,45 @@ class SpeechMixerTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "technical QC failed"):
                 approve_master_after_listening(plan, artifact, qc, "Reviewed.")
 
+
+    def test_real_speech_sfx_and_bgm_render_together_on_one_timeline(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            speech = root / "speech.wav"
+            sfx = root / "impact.wav"
+            bgm = root / "bgm.wav"
+            make_wav(speech, [9000] * (RATE // 2))
+            make_wav(sfx, [14000] * (RATE // 5))
+            make_wav(bgm, [3500] * (RATE * 2))
+            plan = MixPlan(
+                mix_id="stereo-three-engine-render",
+                timeline_duration_ms=2000,
+                tracks=(
+                    track(bgm, "bgm-main", "bgm", 0, 2000, duck=True),
+                    track(speech, "speech-line-01", "speech", 250, 500),
+                    track(sfx, "sfx-impact-01", "sfx", 900, 200),
+                ),
+                ducking=DuckingPolicy(
+                    enabled=True, attenuation_db=10, attack_ms=80, release_ms=160
+                ),
+                sample_rate_hz=RATE,
+            )
+            artifact, qc = render_mix(plan, root / "stereo-master.wav", block_frames=311)
+            self.assertEqual(artifact.qc_status, "pending")
+            self.assertTrue(qc.technical_passed)
+            self.assertEqual(qc.total_frames, RATE * 2)
+            with wave.open(str(artifact.path), "rb") as rendered:
+                self.assertEqual(rendered.getnchannels(), 2)
+                self.assertEqual(rendered.getsampwidth(), 2)
+                self.assertEqual(rendered.getframerate(), RATE)
+                self.assertEqual(rendered.getnframes(), RATE * 2)
+                rendered.setpos(0)
+                opening = rendered.readframes(100)
+                rendered.setpos(RATE)
+                middle = rendered.readframes(100)
+                self.assertNotEqual(opening, middle)
+            self.assertEqual(len(qc.output_sha256), 64)
+
     def test_human_listening_gate_is_not_auto_approved(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
