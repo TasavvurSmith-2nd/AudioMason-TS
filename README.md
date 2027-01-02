@@ -106,7 +106,7 @@ The phase-1-foundation branch now includes the immutable Hindi/Devanagari dialog
 - The CPU smoke workflow exercises the complete MithiSpeechEngine path for all ten profiles, not just the low-level adapter. Latest run #53287344649 generated ten real Hindi voice WAVs plus actual Mithi slow/fast pacing WAVs; all 12 are mono PCM16 24 kHz, non-empty, and their output SHA-256 values match the manifest. The Satvik normal/slow/fast samples measured 2350/2554/2176 ms respectively. This is a generation/integrity/pacing milestone, not pronunciation or production-quality approval.
 - Model license is Apache-2.0. Runtime dependency notices are recorded in THIRD_PARTY_NOTICES.md; some dependencies have GPL/LGPL-family licenses, so any future bundled distribution needs a separate compliance review.
 
-The voice-to-expression mapping and all ten voices' pronunciation/naturalness still require human listening review. That evaluation is intentionally deferred until the code/adapters are complete. No voice is production-approved yet.
+The user has listened to and approved all ten Mithi voice profiles. The mandatory pronunciation suite, detailed naturalness checks and final voice-to-expression mapping remain separate acceptance tasks; voice-profile approval alone does not make the complete speech pipeline production-ready.
 
 **Phase 1: Hindi / Devanagari / six voice slots / strictly local CPU speech generation / limited approved expressions / mandatory pronunciation accuracy.**
 
