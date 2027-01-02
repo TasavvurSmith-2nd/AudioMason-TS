@@ -10,6 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from speechmason_ts.mixing import (
     MixPlan,
+    speech_artifact_to_mix_track,
     bgm_artifact_to_mix_track,
     sfx_artifact_to_mix_track,
 )
@@ -22,6 +23,18 @@ class CrossRepositoryHandoffTests(unittest.TestCase):
         self.path = Path(self.temp.name) / "audio.wav"
         self.path.write_bytes(b"verified-audio-payload")
         self.digest = hashlib.sha256(self.path.read_bytes()).hexdigest()
+
+
+    def speech(self):
+        return SimpleNamespace(
+            path=self.path,
+            engine_id="mithi-v2-flash-local-cpu",
+            line_id="dialogue-01",
+            scene_id="scene-01",
+            start_ms=500,
+            duration_ms=2000,
+            output_sha256=self.digest,
+        )
 
     def sfx(self, *, status="approved", digest=None, event_matches=True):
         review = SimpleNamespace(
@@ -106,6 +119,23 @@ class CrossRepositoryHandoffTests(unittest.TestCase):
         self.assertEqual(plan.timeline_duration_ms, 15000)
         self.assertEqual({track.kind for track in plan.tracks}, {"sfx", "bgm"})
         self.assertTrue(next(track for track in plan.tracks if track.kind == "bgm").duck_under_speech)
+
+
+    def test_speech_sfx_and_bgm_form_one_stereo_timeline(self):
+        speech_track = speech_artifact_to_mix_track(self.speech())
+        sfx_track = sfx_artifact_to_mix_track(self.sfx())
+        bgm_track = bgm_artifact_to_mix_track(self.bgm())
+        plan = MixPlan(
+            mix_id="stereo-full-audio-01",
+            timeline_duration_ms=15000,
+            tracks=(speech_track, sfx_track, bgm_track),
+        )
+        self.assertEqual(
+            {track.kind for track in plan.tracks}, {"speech", "sfx", "bgm"}
+        )
+        self.assertEqual(speech_track.track_id, "speech-dialogue-01")
+        self.assertEqual(speech_track.start_ms, 500)
+        self.assertTrue(bgm_track.duck_under_speech)
 
     def test_both_handoffs_reject_tampered_audio_bytes(self):
         self.path.write_bytes(b"changed-after-review")
